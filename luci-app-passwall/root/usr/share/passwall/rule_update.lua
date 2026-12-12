@@ -7,24 +7,24 @@ local jsonc = api.jsonc
 local fs = api.fs
 local uci, uci_get, uci_set, uci_del, uci_foreach, uci_save = api.uci, api.uci_get_c, api.uci_set_c, api.uci_del_c, api.uci_foreach_c, api.uci_save_c
 
--- [[ 逻辑锁 Start ]] --
+-- [[ logical lock Start ]] --
 -- Both update scripts use the same lockf lock; the kernel releases it on exit.
 local update_lock = api.nixio.open(api.LOCK_PREFIX .. "_sub_rule.lock", api.nixio.open_flags("rdwr", "creat"))
 if not update_lock then
-	api.log("无法打开订阅/规则更新锁，退出。")
+	api.log("Unable to open subscription/Rule update lock, exit.")
 	os.exit(1)
 end
 -- Scheduled updates wait for the lock; manual requests may skip a busy lock.
 if not update_lock:lock("tlock") then
 	if arg[3] ~= "cron" then
-		api.log("订阅或规则更新正在运行，本次请求跳过。")
+		api.log("Subscription or rule update is running, this request is skipped.")
 		os.exit(0)
 	end
-	local running = ({s = "订阅", r = "规则更新"})[update_lock:read(1)] or "订阅/规则更新"
+	local running = ({s = "Subscribe", r = "Rule updates"})[update_lock:read(1)] or "Subscribe/Rule updates"
 	update_lock:seek(0)
-	api.log("[" .. running .. "]实例正在运行，[规则更新]进入队列等待...")
+	api.log("[" .. running .. "]The instance is running,[Rule updates]Enter the queue and wait...")
 	if not update_lock:lock("lock") then
-		api.log("无法取得更新锁，计划任务失败。")
+		api.log("Unable to obtain update lock, scheduled task failed.")
 		os.exit(1)
 	end
 end
@@ -33,7 +33,7 @@ update_lock:write("r")
 update_lock:seek(0)
 api.uci:revert(api.c_config)
 math.randomseed(os.time() + math.floor(os.clock() * 1000))
--- [[ 逻辑锁 End ]] --
+-- [[ logical lock End ]] --
 
 local arg1 = arg[1]
 local arg2 = arg[2]
@@ -206,7 +206,7 @@ local function check_excluded_domain(value)
 	return false
 end
 
--- 替代 string.find 查找 "^[#!\\[@]+"
+-- substitute string.find Find "^[#!\\[@]+"
 local function is_comment_line(s)
 	if not s or s == "" then return false end
 	local b = s:byte(1)
@@ -217,8 +217,8 @@ local function is_comment_line(s)
 	return false
 end
 
--- IPv4 检测，替代 string.find "^%d+%.%d+%.%d+%.%d+"
--- IPv4 cidr检测，替代 string.find "^%d+%.%d+%.%d+%.%d+[%/][%d]+$"
+-- IPv4 detect, replace string.find "^%d+%.%d+%.%d+%.%d+"
+-- IPv4 cidrdetect, replace string.find "^%d+%.%d+%.%d+%.%d+[%/][%d]+$"
 local function is_ipv4(s, check_cidr)
 	local dot = 0
 	local seg_start = 1
@@ -228,7 +228,7 @@ local function is_ipv4(s, check_cidr)
 	while i <= len do
 		local b = s:byte(i)
 		if b >= 48 and b <= 57 then
-			-- 数字，继续
+			-- Numbers, continue
 		elseif b == 46 then  -- "."
 			dot = dot + 1
 			if dot > 3 or i == seg_start then return false end
@@ -247,13 +247,13 @@ local function is_ipv4(s, check_cidr)
 		end
 		i = i + 1
 	end
-	-- 如果没有 CIDR，则检查最后一段即可
+	-- if not CIDR, then just check the last paragraph
 	if not check_cidr or not mask_start then
 		if dot ~= 3 or seg_start > len then return false end
 		local seg = tonumber(s:sub(seg_start))
 		return seg and seg <= 255 or false
 	end
-	-- CIDR 掩码检查
+	-- CIDR Mask check
 	if mask_start > len then return false end
 	local mask = tonumber(s:sub(mask_start))
 	return mask and mask >= 0 and mask <= 32 or false
@@ -273,19 +273,19 @@ local function is_ipv6(s, check_cidr)
 	local i = 1
 	local seg_len = 0
 	local segs = 0
-	local saw_dc = false  -- 是否出现 "::"
+	local saw_dc = false  -- Does it appear "::"
 	local b
 	while i <= len do
 		b = s:byte(i)
-		-- CIDR 部分
+		-- CIDR part
 		if b == 47 then  -- '/'
 			if not check_cidr then
 				return false
 			end
-			-- 处理 "/" 之前的段
+			-- Process "/" previous paragraph
 			if seg_len > 0 then segs = segs + 1 end
 			if (not saw_dc and segs ~= 8) or (saw_dc and segs > 8) then return false end
-			-- 解析掩码
+			-- parse mask
 			i = i + 1
 			if i > len then return false end
 			local mask = 0
@@ -296,10 +296,10 @@ local function is_ipv6(s, check_cidr)
 				if mask > 128 then return false end
 				i = i + 1
 			end
-			-- CIDR 解析成功
+			-- CIDR Parsed successfully
 			return true
 		end
-		-- 冒号处理（: 或 ::）
+		-- Colon processing (: or ::）
 		if b == 58 then
 			local nextb = (i+1 <= len) and s:byte(i+1) or 0
 			-- "::"
@@ -310,14 +310,14 @@ local function is_ipv6(s, check_cidr)
 				seg_len = 0
 				i = i + 2
 			else
-				-- 普通 ":"
+				-- Ordinary ":"
 				if seg_len == 0 then return false end
 				segs = segs + 1
 				seg_len = 0
 				i = i + 1
 			end
 		else
-			-- hex 数字
+			-- hex numbers
 			local is_hex =
 				(b >= 48 and b <= 57) or   -- 0-9
 				(b >= 65 and b <= 70) or   -- A-F
@@ -333,12 +333,12 @@ local function is_ipv6(s, check_cidr)
 	return segs <= 8
 end
 
--- IPv6 cidr检测，替代 string.find ":-[%x]+%:+[%x]-[%/][%d]+$"
+-- IPv6 cidrdetect, replace string.find ":-[%x]+%:+[%x]-[%/][%d]+$"
 local function is_ipv6_cidr(s)
 	return is_ipv6(s, true)
 end
 
--- 检测是否含有冒号，替代 string.find(line, ":")
+-- Check whether it contains a colon, replace string.find(line, ":")
 local function has_colon(s)
 	for i = 1, #s do
 		if s:byte(i) == 58 then  -- ':'
@@ -348,7 +348,7 @@ local function has_colon(s)
 	return false
 end
 
--- 域名提取，替代 string.match "([%w%-]+%.[%w%.%-]+)[%/%*]*"
+-- Domain name extraction, replacement string.match "([%w%-]+%.[%w%.%-]+)[%/%*]*"
 local function extract_domain(s)
 	if not s or s == "" then return nil end
 	local len = #s
@@ -356,7 +356,7 @@ local function extract_domain(s)
 	local last_dot = nil
 	for i = 1, len do
 		local b = s:byte(i)
-		-- 允许的域名字符：a-zA-Z0-9.-
+		-- Allowed domain name characters:a-zA-Z0-9.-
 		if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 45 or b == 46 then
 			if not start then start = i end
 			if b == 46 then last_dot = i end
@@ -389,7 +389,7 @@ local function non_file_check(file_path, header_content)
 	local remote_file_size = nil
 	local local_file_size = tonumber(fs.stat(file_path, "size") or 0)
 	if local_file_size == 0 then
-		log("下载文件为空或读取出错。")
+		log("The download file is empty or a reading error occurred.")
 		return true
 	end
 	if header_content and header_content ~= "" then
@@ -401,13 +401,13 @@ local function non_file_check(file_path, header_content)
 		end
 	end
 	if remote_file_size and remote_file_size ~= local_file_size then
-		log(string.format("校验出错：远程 %dB, 下载 %dB", remote_file_size, local_file_size))
+		log(string.format("Verification error: remote %dB, Download %dB", remote_file_size, local_file_size))
 		return true
 	end
 	return false
 end
 
--- 检查 Geo 所有分类的边界，每个分类抽查首条规则，仅用于识别 Geo 格式。
+-- Check Geo The boundaries of all categories, the first rule of each category is randomly checked, only for identification Geo format.
 local function validate_geo_file(file_path, geo_type)
 	if geo_type ~= "geoip" and geo_type ~= "geosite" then return false end
 	local file = io.open(file_path, "rb")
@@ -415,13 +415,13 @@ local function validate_geo_file(file_path, geo_type)
 	local size = file:seek("end")
 	if not size or size == 0 or not file:seek("set", 0) then file:close(); return false end
 	local pos, rules = 0, 0
-	-- 使用文件自身的读取缓冲，跳过内容时直接定位，无需维护额外缓冲区。
+	-- Use the file's own read buffer to directly position when skipping content without maintaining additional buffers.
 	local function skip(length, limit)
 		assert(length <= limit - pos)
 		pos = pos + length
 		assert(file:seek("set", pos))
 	end
-	-- 未指定数值上限时，仅检查并跳过变长整数，避免 64 位属性值的精度问题。
+	-- When no upper limit is specified, only variable-length integers are checked and skipped to avoid 64 Precision issues with bit attribute values.
 	local function varint(limit, maximum)
 		local value, factor = 0, 1
 		for i = 1, 10 do
@@ -439,7 +439,7 @@ local function validate_geo_file(file_path, geo_type)
 		end
 		error(false)
 	end
-	-- 字段定义：编码类型、子消息类型（可选）、数值上限（可选）。
+	-- Field definition: encoding type, sub-message type (optional), numerical upper limit (optional).
 	local schema = {
 		list = {{2, geo_type}},
 		geoip = {{2}, {2, "cidr"}, {0}},
@@ -476,7 +476,7 @@ local function validate_geo_file(file_path, geo_type)
 			elseif wire == 1 or wire == 5 then
 				skip(wire == 1 and 8 or 4, limit)
 			else
-				-- Geo 格式不使用 Protobuf 分组字段。
+				-- Geo Format not used Protobuf Grouping field.
 				error(false)
 			end
 			if spec then values[field] = value end
@@ -502,14 +502,14 @@ end
 local function GeoToRule(rule_name, rule_type, out_path)
 	local bin = api.finded_com("geoview")
 	if not (bin and api.compare_versions(api.get_app_version("geoview"), ">=", "0.1.10")) then
-		log("[警告] Geoview 组件缺失或版本过低，规则生成流程已被跳过。")
+		log("[warning] Geoview The component is missing or the version is too low, and the rule generation process has been skipped.")
 		return false
 	end
 	local geo_type = (rule_type == "domain") and "geosite" or "geoip"
 	local geo_tag = (rule_type == "domain" and rule_name == "gfwlist") and "gfw" or "cn"
 	local file_path = asset_location .. geo_type .. ".dat"
 	if sys.call(string.format('"%s" -type %s -input "%s" | grep -q "^%s$"', bin, geo_type, file_path, geo_tag:upper())) ~= 0 then
-		log(string.format("%s 生成失败：%s.dat 中缺少 %s 标签。", rule_name, geo_type, geo_tag))
+		log(string.format("%s Build failed:%s.dat missing in %s Label.", rule_name, geo_type, geo_tag))
 		return false
 	end
 	local geo_arg = "-type " .. geo_type .. " -list " .. geo_tag
@@ -523,7 +523,7 @@ local function GeoToRule(rule_name, rule_type, out_path)
 	local local_file_size = tonumber(fs.stat(out_path, "size") or 0)
 	if code ~= 0 or local_file_size == 0 then
 		api.remove(out_path)
-		log(rule_name .. " 生成失败，原因：" .. out)
+		log(rule_name .. " Build failed, reason:" .. out)
 		return false
 	end
 	return true
@@ -538,9 +538,9 @@ local function fetch_rule(rule_name, rule_type, url, exclude_domain, max_retries
 	local rule_final_path = rule_path .. "/" .. rule_name
 	if geo2rule == "1" then
 		url = {"geo2rule"}
-		log(rule_name.. " 开始生成...")
+		log(rule_name.. " Start generating...")
 	else
-		log(rule_name.. " 开始更新...")
+		log(rule_name.. " Start updating...")
 	end
 
 	for k, v in ipairs(url) do
@@ -555,7 +555,7 @@ local function fetch_rule(rule_name, rule_type, url, exclude_domain, max_retries
 					break
 				end
 				api.remove(current_file)
-				log(string.format("%s 第%d条规则下载失败 (HTTP:%s)，正在进行第%d次尝试...", rule_name, k, tostring(http_code), i))
+				log(string.format("%s No.%dRule download failed (HTTP:%s), in progress%dattempts...", rule_name, k, tostring(http_code), i))
 			end
 		else
 			if not GeoToRule(rule_name, rule_type, current_file) then return 1 end
@@ -615,7 +615,7 @@ local function fetch_rule(rule_name, rule_type, url, exclude_domain, max_retries
 			end
 		else
 			sret = 1
-			log(string.format("%s 第%d条规则: %s 下载失败！", rule_name, k, v))
+			log(string.format("%s No.%drules: %s Download failed!", rule_name, k, v))
 		end
 		api.remove(current_file)
 	end
@@ -647,13 +647,13 @@ local function fetch_rule(rule_name, rule_type, url, exclude_domain, max_retries
 			end
 			os.execute(string.format("mv -f %s %s", file_tmp, rule_final_path))
 			if not rollback then reboot = 1 end
-			log(string.format("%s 更新成功，总规则数 %d 条。", rule_name, #result_list))
+			log(string.format("%s Update successful, total number of rules %d article.", rule_name, #result_list))
 		else
-			log(rule_name .. " 版本一致，无需更新。")
+			log(rule_name .. " The version is consistent and no update is required.")
 			api.remove(file_tmp)
 		end
 	else
-		log(rule_name .. " 更新失败（部分或全部资源无法下载）。")
+		log(rule_name .. " Update failed (some or all resources could not be downloaded).")
 		api.remove(file_tmp)
 	end
 	return 0
@@ -679,23 +679,23 @@ local function fetch_geofile(geo_name, geo_type, url)
 			end
 		end
 		if not digest then
-			log(geo_type .. " SHA256 校验信息无效，更新失败。")
+			log(geo_type .. " SHA256 The verification information is invalid and the update failed.")
 			return 1
 		end
 		if fs.access(asset_path) and api.verify_sha256(asset_path, digest) then
-			log(geo_type .. " 版本一致，无需更新。")
+			log(geo_type .. " The version is consistent and no update is required.")
 			return 0
 		end
 	end
 
 	local sret_tmp, _, header = curl(url, tmp_path)
 	if sret_tmp == 0 and non_file_check(tmp_path, header) then
-		log(geo_type .. " 下载文件过程出错，尝试重新下载。")
+		log(geo_type .. " An error occurred while downloading the file, please try downloading again.")
 		api.remove(tmp_path)
 		sret_tmp, _, header= curl(url, tmp_path)
 		if sret_tmp == 0 and non_file_check(tmp_path, header) then
 			sret_tmp = 1
-			log(geo_type .. " 下载文件过程出错，请检查网络或下载链接后重试！")
+			log(geo_type .. " An error occurred while downloading the file. Please check the network or download link and try again!")
 		end
 	end
 	if sret_tmp == 0 then
@@ -704,29 +704,29 @@ local function fetch_geofile(geo_name, geo_type, url)
 				sys.call(string.format("mkdir -p %s && mv -f %s %s", backup_path, asset_path, backup_path))
 				sys.call(string.format("mkdir -p %s && mv -f %s %s", asset_location, tmp_path, asset_path))
 				reboot = 1
-				log(geo_type .. " 更新成功。")
+				log(geo_type .. " Update successful.")
 				if geo_type == "geoip" then
 					geoip_update_ok = true
 				else
 					geosite_update_ok = true
 				end
 			else
-				log(geo_type .. " 更新失败，请稍后重试或更换更新URL。")
+				log(geo_type .. " Update failed, please try again later or replace the updateURL。")
 				return 1
 			end
 		else
 			if not validate_geo_file(tmp_path, geo_type) then
-				log(geo_type .. " 文件格式校验错误，更新失败。")
+				log(geo_type .. " File format verification error, update failed.")
 				return 1
 			end
 			if fs.access(asset_path) and sys.call(string.format("cmp -s %s %s", tmp_path, asset_path)) == 0 then
-				log(geo_type .. " 版本一致，无需更新。")
+				log(geo_type .. " The version is consistent and no update is required.")
 				return 0
 			end
 			sys.call(string.format("mkdir -p %s && mv -f %s %s", backup_path, asset_path, backup_path))
 			sys.call(string.format("mkdir -p %s && mv -f %s %s", asset_location, tmp_path, asset_path))
 			reboot = 1
-			log(geo_type .. " 更新成功。")
+			log(geo_type .. " Update successful.")
 			if geo_type == "geoip" then
 				geoip_update_ok = true
 			else
@@ -734,7 +734,7 @@ local function fetch_geofile(geo_name, geo_type, url)
 			end
 		end
 	else
-		log(geo_type .. " 更新失败，请稍后重试或更换更新URL。")
+		log(geo_type .. " Update failed, please try again later or replace the updateURL。")
 		return 1
 	end
 	return 0
@@ -799,7 +799,7 @@ if geo2rule ~= "1" and gfwlist_update == "0" and chnroute_update == "0" and chnr
 	return
 end
 
-log("开始更新规则...")
+log("Start updating rules...")
 local function safe_call(func, err_msg)
 	xpcall(func, function(e)
 		log(e)
@@ -815,18 +815,18 @@ end
 
 if geo2rule == "1" then
 	if geoip_update == "1" and not rollback then
-		log("geoip 开始更新...")
-		safe_call(fetch_geoip, "更新geoip发生错误...")
+		log("geoip Start updating...")
+		safe_call(fetch_geoip, "updategeoipAn error occurred...")
 		remove_tmp_geofile("geoip")
 	end
 
 	if geosite_update == "1" and not rollback then
-		log("geosite 开始更新...")
-		safe_call(fetch_geosite, "更新geosite发生错误...")
+		log("geosite Start updating...")
+		safe_call(fetch_geosite, "updategeositeAn error occurred...")
 		remove_tmp_geofile("geosite")
 	end
 
-	-- 如果是手动更新(arg2存在)始终生成规则
+	-- If updating manually(arg2exist)Always generate rules
 	if arg2 then
 		geoip_update_ok, geosite_update_ok = true, true
 	end
@@ -837,54 +837,54 @@ if geo2rule == "1" then
 	if geoip_update_ok then
 		if fs.access(asset_location .. "geoip.dat") then
 			if chnroute_update == "1" then
-				safe_call(fetch_chnroute, "生成chnroute发生错误...")
+				safe_call(fetch_chnroute, "generatechnrouteAn error occurred...")
 			end
 			if chnroute6_update == "1" then
-				safe_call(fetch_chnroute6, "生成chnroute6发生错误...")
+				safe_call(fetch_chnroute6, "generatechnroute6An error occurred...")
 			end
 		else
-			log("geoip.dat 文件不存在,跳过规则生成。")
+			log("geoip.dat File does not exist,Skip rule generation.")
 		end
 	end
 
 	if geosite_update_ok then
 		if fs.access(asset_location .. "geosite.dat") then
 			if gfwlist_update == "1" then
-				safe_call(fetch_gfwlist, "生成gfwlist发生错误...")
+				safe_call(fetch_gfwlist, "generategfwlistAn error occurred...")
 			end
 			if chnlist_update == "1" then
-				safe_call(fetch_chnlist, "生成chnlist发生错误...")
+				safe_call(fetch_chnlist, "generatechnlistAn error occurred...")
 			end
 		else
-			log("geosite.dat 文件不存在,跳过规则生成。")
+			log("geosite.dat File does not exist,Skip rule generation.")
 		end
 	end
 else
 	if gfwlist_update == "1" then
-		safe_call(fetch_gfwlist, "更新gfwlist发生错误...")
+		safe_call(fetch_gfwlist, "updategfwlistAn error occurred...")
 	end
 
 	if chnroute_update == "1" then
-		safe_call(fetch_chnroute, "更新chnroute发生错误...")
+		safe_call(fetch_chnroute, "updatechnrouteAn error occurred...")
 	end
 
 	if chnroute6_update == "1" then
-		safe_call(fetch_chnroute6, "更新chnroute6发生错误...")
+		safe_call(fetch_chnroute6, "updatechnroute6An error occurred...")
 	end
 
 	if chnlist_update == "1" then
-		safe_call(fetch_chnlist, "更新chnlist发生错误...")
+		safe_call(fetch_chnlist, "updatechnlistAn error occurred...")
 	end
 
 	if geoip_update == "1" then
-		log("geoip 开始更新...")
-		safe_call(fetch_geoip, "更新geoip发生错误...")
+		log("geoip Start updating...")
+		safe_call(fetch_geoip, "updategeoipAn error occurred...")
 		remove_tmp_geofile("geoip")
 	end
 
 	if geosite_update == "1" then
-		log("geosite 开始更新...")
-		safe_call(fetch_geosite, "更新geosite发生错误...")
+		log("geosite Start updating...")
+		safe_call(fetch_geosite, "updategeositeAn error occurred...")
 		remove_tmp_geofile("geosite")
 	end
 end
@@ -900,11 +900,11 @@ if not rollback then
 end
 
 if reboot == 1 then
-	log("重启服务，应用新的规则。")
+	log("Restart the service and apply the new rules.")
 	uci_set("@global[0]", "flush_set", "1")
 	uci_save(true)
 end
-log("规则更新完毕...\n")
+log("Rules updated...\n")
 
 update_lock:close()
 if reboot == 1 then

@@ -300,7 +300,7 @@ o:depends({ protocol = "anytls" })
 
 -- https://github.com/SagerNet/sing-box/commit/d2a04c4e41e6cef0937331cb6d10211f431caaab
 if singbox_tags:find("with_utls") then
-	-- [[ REALITY部分 ]] --
+	-- [[ REALITYpart ]] --
 	o = s:option(Flag, "reality", translate("REALITY"))
 	o.default = 0
 	o:depends({ protocol = "http", tls = true })
@@ -337,7 +337,7 @@ o:value("h3,h2,http/1.1")
 o:depends({ tls = true, reality = false })
 o:depends({ protocol = "hysteria" })
 
--- [[ TLS部分 ]] --
+-- [[ TLSpart ]] --
 
 o = s:option(Flag, "tls_use_pem", translate("Use PEM"), translate("Use certificate and private key PEM content."))
 o:depends({ tls = true, reality = false })
@@ -447,7 +447,7 @@ o:depends({ protocol = "vmess" })
 o:depends({ protocol = "vless" })
 o:depends({ protocol = "trojan" })
 
--- [[ HTTP部分 ]]--
+-- [[ HTTPpart ]]--
 
 o = s:option(DynamicList, "http_host", translate("HTTP Host"))
 o:depends({ transport = "http" })
@@ -455,7 +455,7 @@ o:depends({ transport = "http" })
 o = s:option(Value, "http_path", translate("HTTP Path"))
 o:depends({ transport = "http" })
 
--- [[ WebSocket部分 ]]--
+-- [[ WebSocketpart ]]--
 
 o = s:option(Value, "ws_host", translate("WebSocket Host"))
 o:depends({ transport = "ws" })
@@ -467,7 +467,7 @@ o = s:option(Value, "ws_earlyDataHeaderName", translate("Early data header name"
 o.placeholder = "Sec-WebSocket-Protocol"
 o:depends({ transport = "ws" })
 
--- [[ HTTPUpgrade部分 ]]--
+-- [[ HTTPUpgradepart ]]--
 
 o = s:option(Value, "httpupgrade_host", translate("HTTPUpgrade Host"))
 o:depends({ transport = "httpupgrade" })
@@ -475,7 +475,7 @@ o:depends({ transport = "httpupgrade" })
 o = s:option(Value, "httpupgrade_path", translate("HTTPUpgrade Path"))
 o:depends({ transport = "httpupgrade" })
 
--- [[ gRPC部分 ]]--
+-- [[ gRPCpart ]]--
 o = s:option(Value, "grpc_serviceName", "ServiceName")
 o:depends({ transport = "grpc" })
 

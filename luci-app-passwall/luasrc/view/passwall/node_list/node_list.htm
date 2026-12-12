@@ -534,7 +534,7 @@ table td, .table .td {
 
 	function cbi_t_switch(section, tab) {
 		if( cbi_t[section] && cbi_t[section][tab] ) {
-			//在切换选项卡之前，先取消当前激活选项卡的全选状态
+			//Deselect all currently active tabs before switching tabs
 			dechecked_all_node();
 			var o = cbi_t[section][tab];
 			var h = document.getElementById('tab.' + section);
@@ -793,7 +793,7 @@ table td, .table .td {
 	function get_address_full(id) {
 		var address = (document.getElementById("cbid.<%=appname%>." + id + ".address") || {}).value || "";
 		var port = (document.getElementById("cbid.<%=appname%>." + id + ".port") || {}).value || "";
-		//判断是否含有汉字
+		//Determine whether it contains Chinese characters
 		var reg = /[\u4E00-\u9FFF]+/;
 		address = !reg.test(address) ? address : "";
 		return { address: address, port: port };
@@ -836,7 +836,7 @@ table td, .table .td {
 		input_order.value = ids.join(" ");
 	}
 
-	//获取当前使用的节点
+	//Get the currently used node
 	function get_now_use_node() {
 		XHR.get('<%=api.url("get_now_use_node")%>', null,
 			function(x, result) {
@@ -925,7 +925,7 @@ table td, .table .td {
 		}
 	}
 
-	/* 自动Ping */
+	/* automaticPing */
 	function pingAllNodes() {
 		if (auto_detection_time == "icmp" || auto_detection_time == "tcping") {
 			const now = Date.now();
@@ -1057,7 +1057,7 @@ table td, .table .td {
 		}
 	}
 
-	//列表拖动重排
+	//List drag and rearrange
 	function initSortableForTable(table) {
 		if (!table) return null;
 		let group = table.id.replace("cbi-<%=appname%>-nodes-", "").replace("-table", "")

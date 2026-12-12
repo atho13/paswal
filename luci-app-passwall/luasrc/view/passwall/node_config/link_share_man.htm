@@ -100,7 +100,7 @@ local current_node = map:get(section)
 
 	function parseNodeUrl(url) {
 		let protocol = url.substring(0, url.indexOf("://")) + ":"
-		// 使用 HTTPS 的默认端口 443，避免显式 :80 被 URL 归一化为空。
+		// Use HTTPS default port 443, avoid explicit :80 Be URL Normalized to empty.
 		let str = "https" + url.substring(url.indexOf("://"))
 		const parsedUrl = new URL(str);
 		var r = {
@@ -125,10 +125,10 @@ local current_node = map:get(section)
 		if (!url) {
 			return false;
 		}
-		// 二维码库计算多字节文本长度时会计入 3 字节的 BOM。
+		// The QR code library takes this into account when calculating the length of multi-byte text. 3 Bytes BOM。
 		const urlByteLength = new TextEncoder().encode(url).length;
 		const qrByteLength = urlByteLength + (urlByteLength !== url.length ? 3 : 0);
-		// 版本 40 在 H 级纠错和字节模式下最多容纳 1273 字节。
+		// version 40 in H level error correction and byte mode accommodates up to 1273 Bytes.
 		if (qrByteLength <= 1273) {
 			const qrcode = new QRCode(qrcodeElement, {
 				width: 150,
@@ -140,7 +140,7 @@ local current_node = map:get(section)
 				qrcodeDiv.style.display = null;
 				return;
 			} catch (error) {
-				// 编码 Unicode 补充字符时，实际字节数可能超过二维码库的估算值。
+				// encoding Unicode When adding characters, the actual number of bytes may exceed the estimate of the QR code library.
 				if (!error.message.startsWith("code length overflow.")) {
 					throw error;
 				}
@@ -251,7 +251,7 @@ local current_node = map:get(section)
 				v_port.value + "/?";
 
 			var shadow_tls;
-			//生成SS Shadow-TLS 插件参数
+			//generateSS Shadow-TLS Plug-in parameters
 			const generateShadowTLSBase64 = function(paramStr) {
 				try {
 					let obj = {};
@@ -1037,7 +1037,7 @@ local current_node = map:get(section)
 		}
 
 		link = link.split(/\r\n|\r|\n/, 1)[0];
-		link = link.replace(/&amp;/gi, '&').replace(/\s*#\s*/, '#').trim();  //一些奇葩的链接用"&amp;"当做"&"，"#"前后带空格
+		link = link.replace(/&amp;/gi, '&').replace(/\s*#\s*/, '#').trim();  //Some weird links"&amp;"as"&"，"#"with spaces before and after
 		const link_split = link.split('://');
 		const link_type = link_split[0];
 
@@ -1114,7 +1114,7 @@ local current_node = map:get(section)
 					method = userInfo.substr(0, userInfoSplitIndex);
 					password = userInfo.substr(userInfoSplitIndex + 1);
 				} else {
-					password = url0.substr(0, sipIndex);  //一些链接用明文uuid做密码
+					password = url0.substr(0, sipIndex);  //Some links use clear textuuidMake a password
 				}
 			} else {
 				// base64(method:pass@host:port)
@@ -1175,7 +1175,7 @@ local current_node = map:get(section)
 				opt.set(dom_prefix + 'plugin_enabled', true);
 				opt.set(dom_prefix + 'plugin', plugin || "none");
 				opt.set(dom_prefix + 'plugin_opts', pluginOpts || "");
-				//obfs-local插件转换成xray支持的格式
+				//obfs-localPlug-in converts toxraySupported formats
 				if (plugin == "obfs-local" && dom_prefix == "xray_") {
 					var obfs = pluginOpts.match(/obfs=([^;]+)/);
 					var obfs_host = pluginOpts.match(/obfs-host=([^;]+)/);
@@ -1192,7 +1192,7 @@ local current_node = map:get(section)
 						opt.set(dom_prefix + 'tls_allowInsecure', true);
 					}
 				}
-				//部分订阅 ShadowTLS 采用 SIP003
+				//partial subscription ShadowTLS adopt SIP003
 				if (plugin === "shadow-tls") {
 					pluginOpts = pluginOpts.replace(/(^|;)password=/, '$1passwd=');
 					pluginOpts = pluginOpts.replace(/(^|;)version=([123])(?=;|$)/, '$1v$2=1');
@@ -1314,7 +1314,7 @@ local current_node = map:get(section)
 				opt.set(dom_prefix + 'finalmask', queryParam.fm || "");
 
 				if (queryParam["shadow-tls"]) {
-					//解析SS Shadow-TLS 专用参数
+					//parseSS Shadow-TLS Special parameters
 					const parseShadowTLSParams = function(base64Str, outObj) {
 						try {
 							let obj = JSON.parse(b64decsafe(base64Str));
@@ -1820,7 +1820,7 @@ local current_node = map:get(section)
 			var port = _parsedUrl.port;
 			var search = _parsedUrl.search;
 			var hash = _parsedUrl.hash;
-			if (!username || !password) {  //修正某些链接会把uuid和password之间的:进行编码
+			if (!username || !password) {  //Fixed some linksuuidandpasswordbetween:Encode
 				const decoded = decodeURIComponent(username || password || "");
 				const i = decoded.indexOf(":");
 				if (i > -1) {
@@ -1920,7 +1920,7 @@ local current_node = map:get(section)
 			var port = _parsedUrl.port;
 			var search = _parsedUrl.search;
 			var hash = _parsedUrl.hash;
-			// URL 已按明文冒号拆分；没有分隔符时整个 userinfo 是密码。
+			// URL Split by clear text colon; without separator the entire userinfo is the password.
 			if (link_split[1].split("@", 1)[0].indexOf(":") === -1) {
 				password = username;
 				username = "";

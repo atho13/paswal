@@ -91,7 +91,7 @@ local appname = map.config
 			}
 
 			const rows = Array.from(document.querySelectorAll("tr.cbi-section-table-row"))
-				.filter(row => !row.classList.contains("placeholder")); // 排除无配置行
+				.filter(row => !row.classList.contains("placeholder")); // Exclude no configuration lines
 
 			if (rows.length <= 1) return;
 
@@ -103,7 +103,7 @@ local appname = map.config
 
 			if (!lastInput || !secondLastInput) return;
 
-			// 如果还没绑定 change 事件，绑定一次
+			// If it has not been bound yet change event, bind once
 			if (!lastInput.dataset.bindChange) {
 				lastInput.dataset.bindChange = "1";
 				lastInput.addEventListener("input", () => {
@@ -111,7 +111,7 @@ local appname = map.config
 				});
 			}
 
-			// 如果用户手动修改过，就不再自动设置
+			// If the user has manually modified it, it will no longer be set automatically.
 			if (lastInput.dataset.userModified === "1") return;
 
 			const lastVal = lastInput.value.trim();

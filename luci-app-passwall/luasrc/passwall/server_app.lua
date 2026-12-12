@@ -60,7 +60,7 @@ local function start()
 		return
 	end
 
-	-- 启动前清理所有旧防火墙规则
+	-- Clean all old firewall rules before launching
 	local fw_changed = remove_firewall_rules(true)
 
 	cmd(string.format("mkdir -p %s %s", CONFIG_PATH, TMP_BIN_PATH))
@@ -164,7 +164,7 @@ local function start()
 					f:write(jsonc.stringify(config, 1))
 					f:close()
 				end
-				log(string.format("%s 生成配置文件并运行 - %s", remarks, config_file))
+				log(string.format("%s Generate configuration file and run - %s", remarks, config_file))
 			end
 
 			if bin then

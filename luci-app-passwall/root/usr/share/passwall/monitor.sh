@@ -33,14 +33,14 @@ while [ "$ENABLED" -eq 1 ]; do
 		else
 			restart_count=0
 		fi
-		# 检查是否超过最大重启次数
+		# Check whether the maximum number of restarts has been exceeded
 		[ "$restart_count" -ge "$MAX_RESTART_COUNT" ] && continue
 
 		current_start_time=$(get_process_start_time "$pid")
 		if [ -z "$current_start_time" ] || [ "$current_start_time" != "$start_time" ]; then
 			restart_count=$((restart_count + 1))
 			echo "$restart_count" > "$stats_file"
-			#echo "${cmd} 进程挂掉，重启" >> /tmp/log/passwall.log
+			#echo "${cmd} Process hangs, restart" >> /tmp/log/passwall.log
 			pid=$(sh -c "nohup ${cmd} & echo \$!" 9>&-)
 			{
 				printf '%s\n' "$pid" "$(get_process_start_time "$pid")"
@@ -50,7 +50,7 @@ while [ "$ENABLED" -eq 1 ]; do
 		fi
 	done
 
-	# 每天清理一次统计文件（跨天后执行一次）
+	# Clean the statistics files once a day (execute once after a span of days)
 	current_date=$(date +%Y%m%d)
 	if [ "$current_date" != "$last_cleanup_date" ]; then
 		rm -f "${RESTART_STATS_DIR:?}"/* 2>/dev/null

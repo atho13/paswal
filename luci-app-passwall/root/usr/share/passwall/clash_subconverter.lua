@@ -92,7 +92,7 @@ local function host_format(host)
 	return host
 end
 
-local function build_alpn(alpn)   -- 排序+去重
+local function build_alpn(alpn)   -- sort+Remove duplicates
 	if not alpn then return nil end
 
 	local seen = {}
@@ -364,7 +364,7 @@ local function encode_ss(node)
 		["aes-128-ctr"]=1, ["aes-192-ctr"]=1, ["aes-256-ctr"]=1, ["aes-128-cfb"]=1, ["aes-192-cfb"]=1, ["aes-256-cfb"]=1, ["rc4-md5"]=1, ["chacha20-ietf"]=1, ["xchacha20"]=1,
 	}
 	if not ss_method[node.cipher or ""] then
-		return 1, "订阅转换 → 丢弃 SS 节点：" .. (node.name or "") .. "，因 Core 不支持 " .. (node.cipher or "") .. " 加密方式"
+		return 1, "Subscription conversion → discard SS Node:" .. (node.name or "") .. ", because Core Not supported " .. (node.cipher or "") .. " Encryption method"
 	end
 
 	local userinfo = node.cipher .. ":" .. node.password
@@ -407,7 +407,7 @@ local function encode_ss(node)
 			if #opts > 0 then plugin = plugin .. ";" .. table.concat(opts, ";") end
 			add_param(p, "plugin", plugin)
 		else
-			return 1, "订阅转换 → 丢弃 SS 节点：" .. (node.name or "") .. "，因 Core 不支持 " .. plugin .. " 插件"
+			return 1, "Subscription conversion → discard SS Node:" .. (node.name or "") .. ", because Core Not supported " .. plugin .. " plug-in"
 		end
 	end
 
@@ -421,7 +421,7 @@ end
 -- Hysteria
 local function encode_hysteria(node)
 	if node.protocol and node.protocol ~= "udp" then
-		return 1, "订阅转换 → 丢弃 Hysteria 节点：" .. node.name .. "，当前 Core 不支持 " .. node.protocol .. " 传输"
+		return 1, "Subscription conversion → discard Hysteria Node:" .. node.name .. ", currently Core Not supported " .. node.protocol .. " transmission"
 	end
 	local link = "hysteria://" .. host_format(node.server) .. ":" .. (node.port or "")
 	local p = {}
@@ -476,10 +476,10 @@ end
 -- TUIC
 local function encode_tuic(node)
 	if node.token then
-		return 1, "订阅转换 → 丢弃 TUIC 节点：" .. node.name .. "，当前 Core 不支持 TUIC v4"
+		return 1, "Subscription conversion → discard TUIC Node:" .. node.name .. ", currently Core Not supported TUIC v4"
 	end
 	if not node.uuid or node.password == nil then
-		return 1, "订阅转换 → 丢弃 TUIC 节点：" .. node.name .. "，认证信息不完整。"
+		return 1, "Subscription conversion → discard TUIC Node:" .. node.name .. ", the certification information is incomplete."
 	end
 	local link = "tuic://" .. urlencode(node.uuid) .. ":" .. urlencode(node.password) .. "@" .. host_format(node.server) .. ":" .. node.port
 	local p = {}
@@ -511,7 +511,7 @@ local function encode_anytls(node)
 		err_msg = "JLS"
 	end
 	if err_msg then
-		err_msg = "订阅转换 → 丢弃 AnyTLS 节点：" .. (node.name or "") .. "，因 Sing-Box 不支持 AnyTLS + " .. err_msg
+		err_msg = "Subscription conversion → discard AnyTLS Node:" .. (node.name or "") .. ", because Sing-Box Not supported AnyTLS + " .. err_msg
 		return 1, err_msg
 	end
 
@@ -562,13 +562,13 @@ local function encode_snell(node)
 		err_msg = obfs.mode
 	end
 	if err_msg then
-		err_msg = "订阅转换 → 丢弃 Snell 节点：" .. (node.name or "") .. "，因 Sing-Box 不支持 Snell + " .. err_msg
+		err_msg = "Subscription conversion → discard Snell Node:" .. (node.name or "") .. ", because Sing-Box Not supported Snell + " .. err_msg
 		return 1, err_msg
 	end
 	local version = node.version and tonumber(node.version) or 4
 	version = (version == 5) and 4 or version
 	if version < 4 then
-		err_msg = "订阅转换 → 丢弃 Snell 节点：" .. (node.name or "") .. "，因 Sing-Box 不支持 Snell 版本小于 4"
+		err_msg = "Subscription conversion → discard Snell Node:" .. (node.name or "") .. ", because Sing-Box Not supported Snell version less than 4"
 		return 1, err_msg
 	end
 
@@ -604,7 +604,7 @@ end
 -- WireGuard
 local function encode_wireguard(node)
 	if node["amnezia-wg-option"] then
-		return 1, "订阅转换 → 丢弃 WireGuard 节点：" .. node.name .. "，当前 Core 不支持 AmneziaWG。"
+		return 1, "Subscription conversion → discard WireGuard Node:" .. node.name .. ", currently Core Not supported AmneziaWG。"
 	end
 	local link = "wireguard://" .. urlencode(node["private-key"]) .. "@" .. host_format(node.server) .. ":" .. node.port
 	local p = {}
@@ -626,7 +626,7 @@ end
 -- MASQUE
 local function encode_masque(node)
 	if node.network == "h3-l4proxy" then
-		return 1, "订阅转换 → 丢弃 MASQUE 节点：" .. node.name .. "，当前 Core 不支持 h3-l4proxy 传输。"
+		return 1, "Subscription conversion → discard MASQUE Node:" .. node.name .. ", currently Core Not supported h3-l4proxy transmission."
 	end
 	local link = "masque://" .. urlencode(node["private-key"]) .. "@" .. host_format(node.server) .. ":" .. node.port
 	local p = {}
@@ -646,7 +646,7 @@ end
 
 local function encode_node(node)
 	if type(node) ~= "table" or not node.type or not node.name then
-		return 1, "订阅转换 → 跳过格式不完整的节点。"
+		return 1, "Subscription conversion → Skip nodes with incomplete format."
 	end
 	node = inherit(node)
 	if node.type == "wireguard" and node.peers and #node.peers > 0 then
@@ -655,14 +655,14 @@ local function encode_node(node)
 		node["public-key"], node["pre-shared-key"], node.reserved = peer["public-key"], peer["pre-shared-key"], peer.reserved
 	end
 	if not node.server or node.server == "" or not (node.port or (node.type == "hysteria2" and node.ports)) then
-		return 1, "订阅转换 → 丢弃节点：" .. tostring(node.name) .. "，节点信息不完整。"
+		return 1, "Subscription conversion → Drop node:" .. tostring(node.name) .. ", the node information is incomplete."
 	end
 
 	local t = node.type
 	if t == "hysteria" or t == "hysteria2" then
 		local up, down = bandwidth_mbps(node.up), bandwidth_mbps(node.down)
 		if (node.up ~= nil and up == nil) or (node.down ~= nil and down == nil) then
-			return 1, "订阅转换 → 丢弃节点：" .. tostring(node.name) .. "，带宽格式不正确。"
+			return 1, "Subscription conversion → Drop node:" .. tostring(node.name) .. ", the bandwidth format is incorrect."
 		end
 		node.up, node.down = up, down
 	end
@@ -681,7 +681,7 @@ local function encode_node(node)
 	elseif t == "snell" then return encode_snell(node)
 	elseif t == "wireguard" then return encode_wireguard(node)
 	elseif t == "masque" then return encode_masque(node)
-	else api.log("订阅转换 → 丢弃不支持的节点：" .. node.name .. "，节点类型：" .. t)
+	else api.log("Subscription conversion → Drop unsupported nodes:" .. node.name .. ", node type:" .. t)
 	end
 end
 
@@ -757,7 +757,7 @@ local function extract_clash_dns(data, nodes)
 		if not resolver then return end
 		local address = resolver.domain_resolver_dns_https or resolver.domain_resolver .. "://" .. resolver.domain_resolver_dns
 		if not logged[address] then
-			api.log("订阅转换 → 已提取节点域名 DNS：" .. address)
+			api.log("Subscription conversion → Node domain name extracted DNS：" .. address)
 			logged[address] = true
 		end
 	end
@@ -771,7 +771,7 @@ local function extract_clash_dns(data, nodes)
 			pattern = api.trim(pattern):lower():gsub("%.$", "")
 			local suffix = pattern:match("^%*%.(.+)$")
 			local domain, rules = suffix or pattern, suffix and wildcard or exact
-			-- 遇到不支持的规则集、geosite 等策略时跳过自动 DNS 提取。
+			-- Encountered an unsupported ruleset,geosite Skip automatic when waiting for policy DNS Extract.
 			if not api.datatypes.hostname(domain) or domain:find("[*+:]") or rules[domain] then return nil end
 			rules[domain] = { resolver = pick(candidates, 0) }
 		end
@@ -781,7 +781,7 @@ local function extract_clash_dns(data, nodes)
 			if type(host) == "string" then
 				host = (domain_redir[host] or host):lower():gsub("%.$", "")
 				if not api.is_ip(host) then
-					-- 优先匹配完整域名，'*' 仅匹配一层子域名。
+					-- Priority will be given to matching complete domain names.'*' Matches only one level of subdomain names.
 					local rule = exact[host] or wildcard[host:match("^[^.]+%.(.+)$")]
 					local selected = resolver
 					if rule then selected = rule.resolver end
@@ -804,13 +804,13 @@ function parseClashNode(raw, remark, auto_dns)
 
 	local parsed, data = pcall(lyaml.load, raw)
 	if not parsed then
-		api.log('订阅转换 → YAML 解析失败：' .. tostring(remark or ""))
+		api.log('Subscription conversion → YAML Parsing failed:' .. tostring(remark or ""))
 		return ""
 	end
 	if not data or type(data) ~= "table" then return raw end
 	if type(data.proxies) ~= "table" then return "" end
 
-	api.log('检测到 Clash 订阅，正在进行转换 ...')
+	api.log('detected Clash Subscribe, conversion in progress ...')
 
 	-- Some airports use hosts domain redirect to disguise the real node domain name.
 	for k, v in pairs(type(data.hosts) == "table" and data.hosts or {}) do
@@ -826,7 +826,7 @@ function parseClashNode(raw, remark, auto_dns)
 		local converted, err, link = pcall(encode_node, node)
 		if not converted then
 			local name = type(node) == "table" and node.name or ""
-			api.log('订阅转换 → 丢弃节点：' .. tostring(name or "") .. '，转换失败，已跳过。')
+			api.log('Subscription conversion → Drop node:' .. tostring(name or "") .. ', conversion failed and skipped.')
 		elseif err == 1 and link then
 			api.log(link)
 		elseif link then
@@ -873,7 +873,7 @@ function parse_clash_sub_info(headers)
 		local t = os.date("*t", expire)
 		expired_date = string.format("%d-%d-%d", t.year, t.month, t.day)
 	else
-		expired_date = "长期有效"
+		expired_date = "Effective for a long time"
 	end
 
 	return {

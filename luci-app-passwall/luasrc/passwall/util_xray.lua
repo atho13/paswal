@@ -163,7 +163,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 				concurrency = (node.mux == "1" and ((node.mux_concurrency) and tonumber(node.mux_concurrency) or -1)) or nil,
 				xudpConcurrency = (node.mux == "1" and ((node.xudp_concurrency) and tonumber(node.xudp_concurrency) or 8)) or nil
 			} or nil,
-			-- 底层传输配置
+			-- Underlying transport configuration
 			streamSettings = (node.streamSettings or dialer_proxy_tag or node.protocol == "vmess" or node.protocol == "vless" or node.protocol == "socks" or node.protocol == "shadowsocks" or node.protocol == "trojan" or node.protocol == "hysteria" or node.protocol == "http" or node.protocol == "masque") and {
 				sockopt = {
 					mark = 255,
@@ -280,14 +280,14 @@ function gen_outbound(flag, node, tag, proxy_table)
 								extra = parsed.extra or parsed
 							end
 						end
-						-- 下载通道不继承上行 sockopt，补齐域名解析策略和防回环标记。
+						-- Download channel does not inherit upstream sockopt, complete the domain name resolution policy and anti-loopback flag.
 						if type(extra.downloadSettings) == "table" then
 							local sockopt = extra.downloadSettings.sockopt or {}
 							sockopt.domainStrategy = sockopt.domainStrategy or node.domain_strategy or "UseIP"
 							sockopt.mark = sockopt.mark or 255
 							extra.downloadSettings.sockopt = sockopt
 						end
-						-- 处理 User-Agent
+						-- Process User-Agent
 						if node.user_agent and node.user_agent ~= "" then
 							extra.headers = extra.headers or {}
 							if not extra.headers["User-Agent"] and not extra.headers["user-agent"] then
@@ -777,7 +777,7 @@ function gen_config_server(node)
 			-- error = "/tmp/etc/passwall_server/log/" .. user[".name"] .. ".log",
 			loglevel = ("1" == node.log) and get_log_level(node.loglevel) or "none"
 		},
-		-- 传入连接
+		-- incoming connection
 		inbounds = {
 			{
 				listen = "::",
@@ -928,7 +928,7 @@ function gen_config_server(node)
 				}
 			}
 		},
-		-- 传出连接
+		-- Outgoing connections
 		outbounds = outbounds,
 		routing = routing,
 		version = {
@@ -1191,7 +1191,7 @@ function gen_config(var)
 			end
 
 			if not NO_RUN and run_in_global then
-				api.log("  - 加载 Xray 负载均衡 节点【" .. (_node.remarks or "") .. "】，子节点数量：" .. #(blc_nodes or {}))
+				api.log("  - Load Xray load balancing Node【" .. (_node.remarks or "") .. "】, the number of child nodes:" .. #(blc_nodes or {}))
 			end
 
 			local valid_nodes = {}
@@ -1209,7 +1209,7 @@ function gen_config(var)
 				if not outboundTag then
 					outboundTag = gen_outbound_get_tag(flag, blc_node_id, blc_node_tag, { fragment = xray_settings.fragment == "1" or nil, noise = xray_settings.noise == "1" or nil })
 				end
-				-- 每个成员标签只保留一次，复用已有出站时也需要去重。
+				-- Each member tag is only retained once, and deduplication is also required when reusing existing outbound tags.
 				if outboundTag and not valid_node_tags[outboundTag] then
 					valid_node_tags[outboundTag] = true
 					valid_nodes[#valid_nodes + 1] = outboundTag
@@ -1505,7 +1505,7 @@ function gen_config(var)
 
 				if use_gfw_list ~= "1" or chn_list ~= "0" then return end
 
-				-- GFW 模式下使用分流节点时添加特定规则
+				-- GFW Add specific rules when using offload nodes in mode
 				local function read_proxy_list(path)
 					if use_proxy_list ~= "1" then return "" end
 					local map, list = {}, {}
@@ -1660,7 +1660,7 @@ function gen_config(var)
 				end
 			end)
 
-			if use_gfw_list == "1" and chn_list == "0" then  -- GFW 模式下使用分流节点时添加兜底规则
+			if use_gfw_list == "1" and chn_list == "0" then  -- GFW Add a cover-up rule when using shunt nodes in mode
 				table.insert(rules, {
 					ruleTag = "GFW_Mode_Default",
 					outboundTag = "direct",
@@ -1960,7 +1960,7 @@ function gen_config(var)
 			end
 		end
 
-		--按分流顺序DNS
+		--According to the order of diversionDNS
 		local remote_dns_out_rules = {}
 		if dns_domain_rules and #dns_domain_rules > 0 then
 			for index, value in ipairs(dns_domain_rules) do
@@ -1980,7 +1980,7 @@ function gen_config(var)
 						if not api.is_local_ip(dns_server.address) or value.outboundTag == "blackhole" then
 							outboundTag = value.outboundTag
 						else
-							outboundTag = "direct" --dns为本地ip，走直连
+							outboundTag = "direct" --dnsfor localip, take the direct connection
 						end
 					end
 					--[[
@@ -2032,7 +2032,7 @@ function gen_config(var)
 		end
 
 		local _outboundTag
-		if _remote_dns.address and not api.is_local_ip(_remote_dns.address) or dns_outbound_tag == "blackhole" then --dns为本地ip，不走代理
+		if _remote_dns.address and not api.is_local_ip(_remote_dns.address) or dns_outbound_tag == "blackhole" then --dnsfor localip, do not use an agent
 			_outboundTag = dns_outbound_tag
 		else
 			_outboundTag = "direct"
@@ -2080,7 +2080,7 @@ function gen_config(var)
 			table.insert(outbounds, remote_dns_outbound)
 		end
 
-		-- 自定义节点 DNS
+		-- Custom node DNS
 		if #node_dns > 0 and #dns.servers < 1 then
 			dns.servers = { "localhost" }
 		end
@@ -2121,16 +2121,16 @@ function gen_config(var)
 			-- DNS
 			dns = dns,
 			fakedns = fakedns,
-			-- 传入连接
+			-- incoming connection
 			inbounds = inbounds,
-			-- 传出连接
+			-- Outgoing connections
 			outbounds = outbounds,
-			-- 连接观测
+			-- Connect observations
 			observatory = (not burstObservatory) and observatory or nil,
 			burstObservatory = burstObservatory,
-			-- 路由
+			-- routing
 			routing = routing,
-			-- 本地策略
+			-- local policy
 			policy = {
 				levels = {
 					[0] = {
@@ -2283,7 +2283,7 @@ function gen_proto_config(var)
 		if outbound then table.insert(outbounds, outbound) end
 	end
 
-	-- 额外传出连接
+	-- Additional outgoing connections
 	table.insert(outbounds, {
 		protocol = "freedom",
 		tag = "direct",
@@ -2299,11 +2299,11 @@ function gen_proto_config(var)
 		log = {
 			loglevel = "warning"
 		},
-		-- 传入连接
+		-- incoming connection
 		inbounds = inbounds,
-		-- 传出连接
+		-- Outgoing connections
 		outbounds = outbounds,
-		-- 路由
+		-- routing
 		routing = routing,
 		version = {
 			min = xray_min_version

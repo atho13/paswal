@@ -24,25 +24,25 @@ local uci, uci_get, uci_set, uci_del, uci_foreach, uci_save = api.uci, api.uci_g
 local tinsert = table.insert
 local ssub, slen, schar, sbyte, sformat, sgsub = string.sub, string.len, string.char, string.byte, string.format, string.gsub
 
--- [[ 逻辑锁 Start ]] --
+-- [[ logical lock Start ]] --
 if not arg[1] then os.exit(0) end
 -- Both update scripts use the same lockf lock; the kernel releases it on exit.
 local update_lock = api.nixio.open(api.LOCK_PREFIX .. "_sub_rule.lock", api.nixio.open_flags("rdwr", "creat"))
 if not update_lock then
-	api.log("无法打开订阅/规则更新锁，退出。")
+	api.log("Unable to open subscription/Rule update lock, exit.")
 	os.exit(1)
 end
 -- Scheduled updates wait for the lock; manual requests may skip a busy lock.
 if not update_lock:lock("tlock") then
 	if arg[3] ~= "cron" then
-		api.log("订阅或规则更新正在运行，本次请求跳过。")
+		api.log("Subscription or rule update is running, this request is skipped.")
 		os.exit(0)
 	end
-	local running = ({s = "订阅", r = "规则更新"})[update_lock:read(1)] or "订阅/规则更新"
+	local running = ({s = "Subscribe", r = "Rule updates"})[update_lock:read(1)] or "Subscribe/Rule updates"
 	update_lock:seek(0)
-	api.log("[" .. running .. "]实例正在运行，[订阅]进入队列等待...")
+	api.log("[" .. running .. "]The instance is running,[Subscribe]Enter the queue and wait...")
 	if not update_lock:lock("lock") then
-		api.log("无法取得更新锁，计划任务失败。")
+		api.log("Unable to obtain update lock, scheduled task failed.")
 		os.exit(1)
 	end
 end
@@ -52,7 +52,7 @@ update_lock:seek(0)
 api.uci:revert(c_config)
 math.randomseed(os.time() + math.floor(os.clock() * 1000))
 local restart_required = false
--- [[ 逻辑锁 End ]] --
+-- [[ logical lock End ]] --
 
 local has_ss_rust = api.is_finded("sslocal")
 local has_ssr = api.is_finded("ssr-local") and api.is_finded("ssr-redir")
@@ -60,7 +60,7 @@ local has_singbox = api.finded_com("sing-box")
 local has_xray = api.finded_com("xray")
 local has_hysteria2 = api.finded_com("hysteria")
 local DEFAULT_ALLOWINSECURE = true
--- 展开 DynamicList 每行中的关键字，保留原有空格并忽略空项和重复项。
+-- Expand DynamicList Keywords in each line, preserving original whitespace and ignoring empty entries and duplicates.
 local function split_filter_keywords(list)
 	local keywords, seen = {}, {}
 	if type(list) == "string" then list = {list} end
@@ -80,7 +80,7 @@ local DEFAULT_FILTER_KEYWORD = {
 	discard_list = split_filter_keywords(uci_get("@global_subscribe[0]", "filter_discard_list")),
 	keep_list = split_filter_keywords(uci_get("@global_subscribe[0]", "filter_keep_list"))
 }
--- 取节点使用core类型（节点订阅页面未设置时，自动取默认）
+-- Get node to usecoreType (when the node subscription page is not set, it will automatically take the default)
 local DEFAULT_SS_TYPE = api.get_core("ss_type", {{has_ss_rust,"shadowsocks-rust"},{has_singbox,"sing-box"},{has_xray,"xray"}})
 local DEFAULT_TROJAN_TYPE =  api.get_core("trojan_type", {{has_singbox,"sing-box"},{has_xray,"xray"}})
 local DEFAULT_VMESS_TYPE = api.get_core("vmess_type", {{has_xray,"xray"},{has_singbox,"sing-box"}})
@@ -93,7 +93,7 @@ local core_has = {
 	["shadowsocks-rust"] = has_ss_rust,
 	["hysteria2"] = has_hysteria2
 }
--- 每个订阅只准备一次过滤配置，5 / 未设置时继承全局。
+-- Only prepare filtering configuration once per subscription,5 / Inherits global if not set.
 local function prepare_keyword_filter(sub_cfg)
 	local mode = sub_cfg and sub_cfg.filter_keyword_mode
 	if mode == "0" or mode == "1" or mode == "2" or mode == "3" or mode == "4" then
@@ -115,7 +115,7 @@ local function match_filter_keywords(value, keywords)
 	return false
 end
 
--- 节点解析出备注后，再按当前订阅的配置判断是否丢弃。
+-- After the node parses the remark, it determines whether to discard it based on the current subscription configuration.
 local function is_filter_keyword(filter, value)
 	if filter.mode == "1" then
 		return match_filter_keywords(value, filter.discard_list)
@@ -160,7 +160,7 @@ for k, e in ipairs(api.get_valid_nodes()) do
 	end
 end
 
--- 获取各项动态配置的当前服务器，可以用 get 和 set， get必须要获取到节点表
+-- To obtain the current server of various dynamic configurations, you can use get and set， getIt is necessary to obtain the node table
 local CONFIG = {}
 do
 	if true then
@@ -169,7 +169,7 @@ do
 		local node_id = uci_get(szType, option)
 		CONFIG[#CONFIG + 1] = {
 			log = true,
-			remarks = "全局节点",
+			remarks = "global node",
 			currentNode = (function(id)
 				local section = id and uci_get(id) or nil
 				if not section then return nil end
@@ -195,7 +195,7 @@ do
 			CONFIG[#CONFIG + 1] = {
 				log = true,
 				id = id,
-				remarks = "Socks节点列表[" .. i .. "]",
+				remarks = "Socksnode list[" .. i .. "]",
 				currentNode = node_id and uci_get(node_id) or nil,
 				set = function(o, server)
 					if not server or server == "" then
@@ -208,7 +208,7 @@ do
 				end
 			}
 			if t.autoswitch_backup_node and #t.autoswitch_backup_node > 0 then
-				local flag = "Socks节点列表[" .. i .. "]备用节点的列表"
+				local flag = "Socksnode list[" .. i .. "]List of backup nodes"
 				local currentNodes = {}
 				local newNodes = {}
 				for k, asb_node_id in ipairs(t.autoswitch_backup_node) do
@@ -255,24 +255,24 @@ do
 		uci_foreach("haproxy_config", function(t)
 			i = i + 1
 			local node_id = t[option]
-			-- 同一监听端口共用已选节点记录，避免多个后端替换成同一节点。
+			-- The same listening port shares the selected node record to prevent multiple backends from being replaced with the same node.
 			local port = t.haproxy_port or ""
 			usedNodes[port] = usedNodes[port] or {}
 			CONFIG[#CONFIG + 1] = {
 				log = true,
 				id = t[".name"],
 				usedNodes = usedNodes[port],
-				remarks = "HAProxy负载均衡节点列表[" .. i .. "]",
+				remarks = "HAProxyLoad balancing node list[" .. i .. "]",
 				currentNode = node_id and uci_get(node_id) or nil,
 				set = function(o, server)
-					-- 如果当前 lbss 值不是 ip:port 格式，才进行修改
+					-- If currently lbss Value is not ip:port format before modifying
 					if not is_ip_port(t[option]) then
 						uci_set(t[".name"], option, server)
 						o.newNodeId = server
 					end
 				end,
 				delete = function(o)
-					-- 如果当前 lbss 值不是 ip:port 格式，才进行删除
+					-- If currently lbss Value is not ip:port format before deleting
 					if not is_ip_port(t[option]) then
 						uci_del(t[".name"])
 					end
@@ -290,7 +290,7 @@ do
 			CONFIG[#CONFIG + 1] = {
 				log = true,
 				id = t[".name"],
-				remarks = "访问控制列表[" .. i .. "]",
+				remarks = "access control list[" .. i .. "]",
 				currentNode = (function(id)
 					local section = id and uci_get(id) or nil
 					if not section then return nil end
@@ -316,17 +316,17 @@ do
 					table.insert(rules, e)
 					table.insert(rules, {
 						[".name"] = e[".name"] .. "_proxy_tag",
-						remarks = e.remarks .. " 前置代理"
+						remarks = e.remarks .. " front proxy"
 					})
 				end
 			end)
 			table.insert(rules, {
 				[".name"] = "default_node",
-				remarks = "默认"
+				remarks = "Default"
 			})
 			table.insert(rules, {
 				[".name"] = "default_proxy_tag",
-				remarks = "默认 前置代理"
+				remarks = "Default front proxy"
 			})
 
 			for k, e in pairs(rules) do
@@ -337,7 +337,7 @@ do
 						CONFIG[#CONFIG + 1] = {
 							log = false,
 							currentNode = section,
-							remarks = "分流" .. e.remarks .. "节点",
+							remarks = "Diversion" .. e.remarks .. "node",
 							set = function(o, server)
 								if not server then server = "" end
 								uci_set(node_id, e[".name"], server)
@@ -348,7 +348,7 @@ do
 				end
 			end
 		elseif node.protocol and node.protocol == '_balancing' then
-			local flag = "Xray负载均衡节点[" .. node_id .. "]列表"
+			local flag = "XrayLoad balancing node[" .. node_id .. "]list"
 			local currentNodes = {}
 			local newNodes = {}
 			if node.balancing_node then
@@ -384,7 +384,7 @@ do
 				end
 			}
 
-			--后备节点
+			--backup node
 			local currentNode = uci_get(node_id) or nil
 			if currentNode and currentNode.fallback_node then
 				local section = uci_get(currentNode.fallback_node) or {}
@@ -392,7 +392,7 @@ do
 					CONFIG[#CONFIG + 1] = {
 						log = true,
 						id = node_id,
-						remarks = "Xray负载均衡节点[" .. node_id .. "]后备节点",
+						remarks = "XrayLoad balancing node[" .. node_id .. "]backup node",
 						currentNode = section,
 						set = function(o, server)
 							uci_set(node_id, "fallback_node", server)
@@ -405,7 +405,7 @@ do
 				end
 			end
 		elseif node.protocol and node.protocol == '_urltest' then
-			local flag = "Sing-Box URLTest节点[" .. node_id .. "]列表"
+			local flag = "Sing-Box URLTestnode[" .. node_id .. "]list"
 			local currentNodes = {}
 			local newNodes = {}
 			if node.urltest_node then
@@ -441,7 +441,7 @@ do
 				end
 			}
 		else
-			--前置代理节点
+			--Pre-agent node
 			local currentNode = uci_get(node_id) or nil
 			if currentNode and currentNode.preproxy_node then
 				local section = uci_get(currentNode.preproxy_node) or {}
@@ -449,7 +449,7 @@ do
 					CONFIG[#CONFIG + 1] = {
 						log = true,
 						id = node_id,
-						remarks = "节点[" .. node_id .. "]前置代理节点",
+						remarks = "node[" .. node_id .. "]Pre-agent node",
 						currentNode = uci_get(currentNode.preproxy_node) or nil,
 						set = function(o, server)
 							uci_set(node_id, "preproxy_node", server)
@@ -461,7 +461,7 @@ do
 					}
 				end
 			end
-			--落地节点
+			--landing node
 			local currentNode = uci_get(node_id) or nil
 			if currentNode and currentNode.to_node then
 				local section = uci_get(currentNode.to_node) or {}
@@ -469,7 +469,7 @@ do
 					CONFIG[#CONFIG + 1] = {
 						log = true,
 						id = node_id,
-						remarks = "节点[" .. node_id .. "]落地节点",
+						remarks = "node[" .. node_id .. "]landing node",
 						currentNode = uci_get(currentNode.to_node) or nil,
 						set = function(o, server)
 							uci_set(node_id, "to_node", server)
@@ -502,7 +502,7 @@ do
 	end
 end
 
--- 取机场信息（剩余流量、到期时间）
+-- Get airport information (remaining traffic, expiration time)
 local subscribe_info = {}
 local function get_subscribe_info(cfgid, value)
 	if type(cfgid) ~= "string" or cfgid == "" or type(value) ~= "string" then
@@ -513,10 +513,10 @@ local function get_subscribe_info(cfgid, value)
 		return
 	end
 	value = value:gsub("%s+", "")
-	local date_patterns = {"套餐到期：(.+)", "过期时间：(.+)", "有效期至：(.+)", "到期时间：(.+)", "截止日期：(.+)"}
+	local date_patterns = {"Package expiry:(.+)", "Expiration time:(.+)", "Valid until:(.+)", "Expiration time:(.+)", "Deadline:(.+)"}
 	local expired_date
 	for _, p in ipairs(date_patterns) do expired_date = value:match(p) or expired_date end
-	local rem_patterns = {"剩余流量：(.+)", "流量剩余：(.+)", "可用流量：(.+)", "套餐剩余：(.+)"}
+	local rem_patterns = {"Remaining traffic:(.+)", "Traffic remaining:(.+)", "Available traffic:(.+)", "Package remaining:(.+)"}
 	local rem_traffic
 	for _, p in ipairs(rem_patterns) do rem_traffic = value:match(p) or rem_traffic end
 	subscribe_info[cfgid] = subscribe_info[cfgid] or {expired_date = "", rem_traffic = ""}
@@ -535,7 +535,7 @@ local function get_subscribe_info(cfgid, value)
 	end
 end
 
--- 设置 ss 协议实现类型
+-- settings ss Protocol implementation type
 local function set_ss_implementation(ss_type, result)
 	if ss_type == "shadowsocks-rust" and has_ss_rust then
 		result.type = 'SS-Rust'
@@ -547,13 +547,13 @@ local function set_ss_implementation(ss_type, result)
 		result.type = 'sing-box'
 		result.protocol = 'shadowsocks'
 	else
-		log("跳过 SS 节点，因未适配到 SS 核心程序，或未正确设置节点使用类型。")
+		log("skip SS node, because it is not adapted to SS Core program, or the node usage type is not set correctly.")
 		return nil
 	end
 	return result
 end
 
--- 拆分 URI 地址和端口，支持省略端口的 IPv6 地址，并去除路径。
+-- Split URI Address and port, support for omitting the port IPv6 address, and remove the path.
 local function parse_host_port(host_port, default_port)
 	local authority = (host_port or ""):gsub("/.*$", "")
 	local address, port = authority:match("^%[([^%]]+)%]:(.*)$")
@@ -579,7 +579,7 @@ local function parse_raw_http_list(value)
 	return #values > 0 and values or nil
 end
 
--- 处理数据
+-- Process data
 local function processData(szType, content, add_mode, group, sub_cfg)
 	--log(2, content, add_mode, group)
 	local sub_allowinsecure = DEFAULT_ALLOWINSECURE
@@ -623,13 +623,13 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 	end
 	local result = {
 		timeout = 60,
-		add_mode = add_mode, --0为手动配置,1为导入,2为订阅
+		add_mode = add_mode, --0For manual configuration,1for import,2for subscription
 		group = group
 	}
 	--ssr://base64(host:port:protocol:method:obfs:base64pass/?obfsparam=base64param&protoparam=base64param&remarks=base64remarks&group=base64group&udpport=0&uot=0)
 	if szType == 'ssr' then
 		if not has_ssr then
-			log("跳过 SSR 节点，因未安装 SSR 核心程序 shadowsocksr-libev。")
+			log("skip SSR Node, because it is not installed SSR core program shadowsocksr-libev。")
 			return nil
 		end
 		result.type = "SSR"
@@ -664,7 +664,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 		elseif sub_vmess_type == "xray" and has_xray then
 			result.type = "Xray"
 		else
-			log("跳过 VMess 节点，因未适配到 VMess 核心程序，或未正确设置节点使用类型。")
+			log("skip VMess node, because it is not adapted to VMess Core program, or the node usage type is not set correctly.")
 			return nil
 		end
 		-- vmess://base64(json)
@@ -704,7 +704,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 				end
 				info.allowinsecure = params.allowInsecure
 			else
-				log("跳过 VMess 节点，该节点 URI 格式无法解析。")
+				log("skip VMess node, the node URI The format cannot be parsed.")
 				return nil
 			end
 		end
@@ -816,7 +816,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 		result.finalmask = (info.fm and info.fm ~= "") and api.base64Encode(info.fm) or nil
 
 		if result.type == "sing-box" and (result.transport == "mkcp" or result.transport == "xhttp") then
-			log("跳过节点:" .. result.remarks .."，因Sing-Box不支持" .. szType .. "协议的" .. result.transport .. "传输方式，需更换Xray。")
+			log("skip node:" .. result.remarks ..", becauseSing-BoxNot supported" .. szType .. "agreed" .. result.transport .. "Transmission method needs to be changedXray。")
 			return nil
 		end
 	elseif szType == "ss" then
@@ -855,7 +855,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 				if idx_pn then
 					result.plugin = plugin_info:sub(1, idx_pn - 1)
 					result.plugin_opts = plugin_info:sub(idx_pn + 1, #plugin_info)
-					-- 部分订阅 ShadowTLS 采用 SIP003
+					-- partial subscription ShadowTLS adopt SIP003
 					result.plugin_opts = result.plugin_opts:gsub("^password=", "passwd=")
 					result.plugin_opts = result.plugin_opts:gsub(";password=", ";passwd=")
 					result.plugin_opts = result.plugin_opts:gsub("^version=([123])", "v%1=1")
@@ -873,7 +873,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 		local hostInfo = split(base64Decode(UrlDecode(info)), "@")
 		if hostInfo and #hostInfo > 0 then
 			local host_port = hostInfo[#hostInfo]
-			-- SIP002 要求显式端口，不设置缺省值。
+			-- SIP002 Requires an explicit port, no default is set.
 			result.address, result.port = parse_host_port(host_port)
 
 			local userinfo = nil
@@ -891,7 +891,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 				method = userinfo:sub(1, userinfo:find(":") - 1)
 				password = userinfo:sub(userinfo:find(":") + 1, #userinfo)
 			else
-				password = hostInfo[1]  --一些链接用明文uuid做密码
+				password = hostInfo[1]  --Some links use clear textuuidMake a password
 			end
 
 			local _method = (method or "none"):lower()
@@ -919,14 +919,14 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 
 			if result.plugin then
 				if result.type == 'Xray' then
-					-- obfs-local插件转换成xray支持的格式
+					-- obfs-localPlug-in converts toxraySupported formats
 					if result.plugin ~= "obfs-local" then
-						result.error_msg = "Xray 不支持 SS " .. result.plugin .. " 插件。"
+						result.error_msg = "Xray Not supported SS " .. result.plugin .. " plugin."
 					else
 						local obfs = result.plugin_opts:match("obfs=([^;]+)") or ""
 						local obfs_host = result.plugin_opts:match("obfs%-host=([^;]+)") or ""
 						if obfs == "" or obfs_host == "" then
-							result.error_msg = "SS " .. result.plugin .. " 插件选项不完整。"
+							result.error_msg = "SS " .. result.plugin .. " Plugin options are incomplete."
 						end
 						if obfs == "http" then
 							result.transport = "raw"
@@ -943,10 +943,10 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 					end
 				elseif result.type == 'sing-box' then
 					if result.plugin ~= "obfs-local" and result.plugin ~= "v2ray-plugin" and result.plugin ~= "shadow-tls" then
-						result.error_msg = "Sing-Box 不支持 SS " .. result.plugin .. " 插件。"
+						result.error_msg = "Sing-Box Not supported SS " .. result.plugin .. " plugin."
 					else
 						result.plugin_enabled = "1"
-						-- 部分订阅 ShadowTLS 采用 SIP003
+						-- partial subscription ShadowTLS adopt SIP003
 						if result.plugin == "shadow-tls" then
 							for item in result.plugin_opts:gmatch("[^;]+") do
 								local key, value = item:match("^([^=]+)=(.*)$")
@@ -1018,7 +1018,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 					end
 					if params.type == 'xhttp' then
 						if result.type ~= "Xray" then
-							result.error_msg = "请更换 Xray 以支持 xhttp 传输方式。"
+							result.error_msg = "Please replace Xray to support xhttp Transmission method."
 						end
 						result.xhttp_host = params.host
 						result.xhttp_path = params.path
@@ -1060,15 +1060,15 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 					result.tls_allowInsecure = (insecure == "1" or insecure == "0") and insecure or (sub_allowinsecure and "1" or "0")
 					result.uot = params.uot or params.udp
 				else
-					result.error_msg = "请更换 Xray 或 Sing-Box 来支持 SS 更多的传输方式。"
+					result.error_msg = "Please replace Xray or Sing-Box to support SS More transmission methods."
 				end
 			end
 
 			if params["shadow-tls"] then
 				if result.type ~= "sing-box" and result.type ~= "SS-Rust" then
-					result.error_msg =  sub_ss_type .. " 不支持 shadow-tls 插件。"
+					result.error_msg =  sub_ss_type .. " Not supported shadow-tls plugin."
 				else
-					-- 解析SS Shadow-TLS 专用参数
+					-- parseSS Shadow-TLS Special parameters
 					local function parseShadowTLSParams(b64str, out)
 						local ok, data = pcall(jsonParse, base64Decode(b64str))
 						if not ok or type(data) ~= "table" then return "" end
@@ -1115,7 +1115,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			result.type = 'Xray'
 			result.protocol = 'trojan'
 		else
-			log("跳过 Trojan 节点，因未适配到 Trojan 核心程序，或未正确设置节点使用类型。")
+			log("skip Trojan node, because it is not adapted to Trojan Core program, or the node usage type is not set correctly.")
 			return nil
 		end
 
@@ -1231,7 +1231,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			result.finalmask = (params.fm and params.fm ~= "") and api.base64Encode(params.fm) or nil
 
 			if result.type == "sing-box" and (result.transport == "mkcp" or result.transport == "xhttp") then
-				log("跳过节点：" .. result.remarks .."，因 Sing-Box 不支持 " .. szType .. " 协议的 " .. result.transport .. " 传输方式，需更换 Xray。")
+				log("Skip nodes:" .. result.remarks ..", because Sing-Box Not supported " .. szType .. " agreed " .. result.transport .. " Transmission method needs to be changed Xray。")
 				return nil
 			end
 		end
@@ -1254,7 +1254,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 		elseif sub_vless_type == "xray" and has_xray then
 			result.type = "Xray"
 		else
-			log("跳过 VLESS 节点，因未适配到 VLESS 核心程序，或未正确设置节点使用类型。")
+			log("skip VLESS node, because it is not adapted to VLESS Core program, or the node usage type is not set correctly.")
 			return nil
 		end
 		result.protocol = "vless"
@@ -1392,7 +1392,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			result.finalmask = (params.fm and params.fm ~= "") and api.base64Encode(params.fm) or nil
 
 			if result.type == "sing-box" and (result.transport == "mkcp" or result.transport == "xhttp") then
-				log("跳过节点：" .. result.remarks .."，因 Sing-Box 不支持 " .. szType .. " 协议的 " .. result.transport .. " 传输方式，需更换 Xray。")
+				log("Skip nodes:" .. result.remarks ..", because Sing-Box Not supported " .. szType .. " agreed " .. result.transport .. " Transmission method needs to be changed Xray。")
 				return nil
 			end
 		end
@@ -1401,7 +1401,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			result.type = 'sing-box'
 			result.protocol = "hysteria"
 		else
-			log("跳过 Hysteria 节点，因未安装 Hysteria 核心程序 Sing-box。")
+			log("skip Hysteria Node, because it is not installed Hysteria core program Sing-box。")
 			return nil
 		end
 
@@ -1488,7 +1488,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 		elseif has_hysteria2 then
 			result.type = "Hysteria2"
 		else
-			log("跳过 Hysteria2 节点，因未适配到 Hysteria2 核心程序，或未正确设置节点使用类型。")
+			log("skip Hysteria2 node, because it is not adapted to Hysteria2 Core program, or the node usage type is not set correctly.")
 			return nil
 		end
 		local insecure = params.allowinsecure or params.insecure
@@ -1498,7 +1498,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			result.type = 'sing-box'
 			result.protocol = "tuic"
 		else
-			log("跳过 Tuic 节点，因未安装 Tuic 核心程序 Sing-box。")
+			log("skip Tuic Node, because it is not installed Tuic core program Sing-box。")
 			return nil
 		end
 
@@ -1514,7 +1514,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			local contents = split(content, "@")
 			local auth = contents[1] or ""
 			local idx = auth:find(":", 1, true)
-			if not idx then --修正某些链接会把uuid和password之间的:进行编码
+			if not idx then --Fixed some linksuuidandpasswordbetween:Encode
 				auth = UrlDecode(auth)
 				idx = auth:find(":", 1, true)
 			end
@@ -1548,7 +1548,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			result.type = 'sing-box'
 			result.protocol = "anytls"
 		else
-			log("跳过 AnyTLS 节点，因未安装 AnyTLS 核心程序 Sing-box 1.12。")
+			log("skip AnyTLS Node, because it is not installed AnyTLS core program Sing-box 1.12。")
 			return nil
 		end
 
@@ -1606,7 +1606,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			result.type = 'sing-box'
 			result.protocol = "naive"
 		else
-			log("跳过 NaïveProxy 节点，因未安装 NaïveProxy 核心程序 Sing-box。")
+			log("skip NaïveProxy Node, because it is not installed NaïveProxy core program Sing-box。")
 			return nil
 		end
 
@@ -1622,7 +1622,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			local contents = split(content, "@")
 			local auth = contents[1] or ""
 			local idx = auth:find(":", 1, true)
-			-- 先按明文冒号拆分，再分别解码；没有分隔符时整个 userinfo 是密码。
+			-- First split according to the plain text colon, and then decode separately; if there is no separator, the entire userinfo is the password.
 			if idx then
 				result.username = UrlDecode(auth:sub(1, idx - 1))
 				result.password = UrlDecode(auth:sub(idx + 1))
@@ -1658,7 +1658,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			result.type = 'sing-box'
 			result.protocol = "snell"
 		else
-			log("跳过 Snell 节点，因未安装 Snell 核心程序 Sing-box 1.14。")
+			log("skip Snell Node, because it is not installed Snell core program Sing-box 1.14。")
 			return nil
 		end
 
@@ -1697,13 +1697,13 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 		end
 		result.snell_reuse = (params.reuse == "1") and "1" or "0"
 	elseif szType == "wireguard" then
-		-- wireguard://<客户端私钥>@<服务器>:<端口>?publicKey=<服务器公钥>&address=<客户端地址>&mtu=1420&persistent-keepalive=25#节点名
+		-- wireguard://<Client private key>@<server>:<port>?publicKey=<Server public key>&address=<client address>&mtu=1420&persistent-keepalive=25#Node name
 		if sub_other_type == "sing-box" and has_singbox then
 			result.type = "sing-box"
 		elseif sub_other_type == "xray" and has_xray then
 			result.type = "Xray"
 		else
-			log("跳过 WireGuard 节点，因未安装 WireGuard 核心程序 Xray 或 Sing-box。")
+			log("skip WireGuard Node, because it is not installed WireGuard core program Xray or Sing-box。")
 			return nil
 		end
 		result.protocol = "wireguard"
@@ -1744,7 +1744,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 		elseif sub_other_type == "xray" and has_xray then
 			result.type = "Xray"
 		else
-			log("跳过 " .. szType .. " 节点，因未安装 " .. szType .. " 核心程序 Xray 或 Sing-box。")
+			log("skip " .. szType .. " Node, because it is not installed " .. szType .. " core program Xray or Sing-box。")
 			return nil
 		end
 		result.protocol = (szType == "http" or szType == "https") and "http" or "socks"
@@ -1807,7 +1807,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			end
 		end
 	elseif szType == "masque" then
-		-- masque://<私钥>@<服务器>:<端口>?publickey=<公钥>&address=<地址列表>&alpn=h3&sni=<SNI>#名称
+		-- masque://<private key>@<server>:<port>?publickey=<public key>&address=<address list>&alpn=h3&sni=<SNI>#Name
 		local alias = ""
 		if content:find("#") then
 			local idx_sp = content:find("#")
@@ -1835,7 +1835,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 		elseif not use_xray and sub_other_type == "sing-box" and has_singbox then
 			result.type = "sing-box"
 		else
-			log("跳过 " .. szType .. " 节点，因未安装 " .. szType .. " 核心程序 Xray 或 Sing-box。")
+			log("skip " .. szType .. " Node, because it is not installed " .. szType .. " core program Xray or Sing-box。")
 			return nil
 		end
 		result.protocol = "masque"
@@ -1881,7 +1881,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			result.tls_disable_sni = params.disable_sni
 		end
 	else
-		log("暂时不支持 " .. szType .. " 类型的节点订阅，跳过此节点。")
+		log("Not supported at the moment " .. szType .. " Type of node subscription, skip this node.")
 		return nil
 	end
 	if not result.remarks or result.remarks == "" then
@@ -1993,7 +1993,7 @@ local function select_node(nodes, config, parentConfig)
 		if parentConfig and not parentConfig.usedNodes then parentConfig.usedNodes = {} end
 		local usedNodes = parentConfig and parentConfig.usedNodes or config.usedNodes
 		local current_id = config.currentNode[".name"] or config.currentNode.Socks
-		-- 已用于替换其他旧节点的候选节点，不再参与本列表的匹配。
+		-- Candidate nodes that have been used to replace other old nodes will no longer participate in the matching of this list.
 		if usedNodes then
 			local available_nodes = {}
 			for _, node in pairs(nodes) do
@@ -2004,30 +2004,30 @@ local function select_node(nodes, config, parentConfig)
 			end
 			nodes = available_nodes
 		end
-		-- 全局节点、acl节点、负载均衡、urltest中的 (Socks [端口]) 节点保持原id
+		-- global node,aclNode, load balancing,urltestin (Socks [port]) The node remains the sameid
 		if config.currentNode["Socks"] then
 			server = config.currentNode.Socks
 		end
-		-- 特别优先级 cfgid
+		-- special priority cfgid
 		if config.currentNode[".name"] then
 			for index, node in pairs(nodes) do
 				if node[".name"] == config.currentNode[".name"] then
 					if config.log == nil or config.log == true then
-						log('更新【' .. config.remarks .. '】匹配节点：' .. node.remarks)
+						log('Update【' .. config.remarks .. '】Matching node:' .. node.remarks)
 					end
 					server = node[".name"]
 					break
 				end
 			end
 		end
-		-- 第一优先级 类型 + 备注 + IP + 端口 + 分组
+		-- first priority Type + Remarks + IP + port + Group
 		if not server then
 			for index, node in pairs(nodes) do
 				if config.currentNode.type and config.currentNode.remarks and config.currentNode.address and config.currentNode.port then
 					if node.type and node.remarks and node.address and node.port then
 						if node.type == config.currentNode.type and node.remarks == config.currentNode.remarks and (node.address .. ':' .. node.port == config.currentNode.address .. ':' .. config.currentNode.port) and node.group == config.currentNode.group then
 							if config.log == nil or config.log == true then
-								log('更新【' .. config.remarks .. '】第一匹配节点：' .. node.remarks)
+								log('Update【' .. config.remarks .. '】The first matching node:' .. node.remarks)
 							end
 							server = node[".name"]
 							break
@@ -2036,14 +2036,14 @@ local function select_node(nodes, config, parentConfig)
 				end
 			end
 		end
-		-- 第二优先级 类型 + IP + 端口 + 分组
+		-- second priority Type + IP + port + Group
 		if not server then
 			for index, node in pairs(nodes) do
 				if config.currentNode.type and config.currentNode.address and config.currentNode.port then
 					if node.type and node.address and node.port then
 						if node.type == config.currentNode.type and (node.address .. ':' .. node.port == config.currentNode.address .. ':' .. config.currentNode.port) and node.group == config.currentNode.group then
 							if config.log == nil or config.log == true then
-								log('更新【' .. config.remarks .. '】第二匹配节点：' .. node.remarks)
+								log('Update【' .. config.remarks .. '】Second matching node:' .. node.remarks)
 							end
 							server = node[".name"]
 							break
@@ -2052,14 +2052,14 @@ local function select_node(nodes, config, parentConfig)
 				end
 			end
 		end
-		-- 第三优先级 IP + 端口 + 分组
+		-- third priority IP + port + Group
 		if not server then
 			for index, node in pairs(nodes) do
 				if config.currentNode.address and config.currentNode.port then
 					if node.address and node.port then
 						if node.address .. ':' .. node.port == config.currentNode.address .. ':' .. config.currentNode.port and node.group == config.currentNode.group then
 							if config.log == nil or config.log == true then
-								log('更新【' .. config.remarks .. '】第三匹配节点：' .. node.remarks)
+								log('Update【' .. config.remarks .. '】Third matching node:' .. node.remarks)
 							end
 							server = node[".name"]
 							break
@@ -2068,14 +2068,14 @@ local function select_node(nodes, config, parentConfig)
 				end
 			end
 		end
-		-- 第四优先级 IP + 分组
+		-- fourth priority IP + Group
 		if not server then
 			for index, node in pairs(nodes) do
 				if config.currentNode.address then
 					if node.address then
 						if node.address == config.currentNode.address and node.group == config.currentNode.group then
 							if config.log == nil or config.log == true then
-								log('更新【' .. config.remarks .. '】第四匹配节点：' .. node.remarks)
+								log('Update【' .. config.remarks .. '】Fourth matching node:' .. node.remarks)
 							end
 							server = node[".name"]
 							break
@@ -2084,14 +2084,14 @@ local function select_node(nodes, config, parentConfig)
 				end
 			end
 		end
-		-- 第五优先级备注 + 分组
+		-- Fifth priority remarks + Group
 		if not server then
 			for index, node in pairs(nodes) do
 				if config.currentNode.remarks then
 					if node.remarks then
 						if node.remarks == config.currentNode.remarks and node.group == config.currentNode.group then
 							if config.log == nil or config.log == true then
-								log('更新【' .. config.remarks .. '】第五匹配节点：' .. node.remarks)
+								log('Update【' .. config.remarks .. '】Fifth matching node:' .. node.remarks)
 							end
 							server = node[".name"]
 							break
@@ -2101,11 +2101,11 @@ local function select_node(nodes, config, parentConfig)
 			end
 		end
 		if not parentConfig and not usedNodes then
-			-- 还不行 随便找一个
+			-- Not yet Just find one
 			if not server then
 				if #nodes_table > 0 then
 					if config.log == nil or config.log == true then
-						log('【' .. config.remarks .. '】' .. '无法找到最匹配的节点，当前已更换为：' .. nodes_table[1].remarks)
+						log('【' .. config.remarks .. '】' .. 'Unable to find the best matching node, it has been replaced by:' .. nodes_table[1].remarks)
 					end
 					server = nodes_table[1][".name"]
 				end
@@ -2119,7 +2119,7 @@ local function select_node(nodes, config, parentConfig)
 				config.set(config, server)
 			end
 		elseif usedNodes and config.delete then
-			-- HAProxy 没有剩余匹配节点时，删除失效引用。
+			-- HAProxy When there are no matching nodes left, the invalid reference is deleted.
 			config.delete(config)
 		end
 	else
@@ -2129,7 +2129,7 @@ local function select_node(nodes, config, parentConfig)
 	end
 end
 
--- 账户信息只在实际变化时写回，由调用方统一提交。
+-- Account information is only written back when actual changes occur, and is submitted uniformly by the caller.
 local function update_subscribe_info()
 	local changed = {}
 	for cfgid, info in pairs(subscribe_info) do
@@ -2150,7 +2150,7 @@ end
 
 local function update_node(manual)
 	if next(nodeResult) == nil then
-		log("没有可用的节点信息更新。")
+		log("No node information updates available.")
 		return false
 	end
 
@@ -2161,7 +2161,7 @@ local function update_node(manual)
 
 	if manual == 0 and next(group) then
 		uci_foreach("nodes", function(node)
-			-- 如果未发现新节点或手动导入的节点就不要删除了...
+			-- If no new nodes or manually imported nodes are found, do not delete them....
 			if node.add_mode == "2" and (node.group and group[node.group:lower()] == true) then
 				uci_del(node['.name'])
 			end
@@ -2197,8 +2197,8 @@ local function update_node(manual)
 			chain_node_type = (outbound_iface_group ~= "") and "iface" or chain_node_type
 		end
 		for _, vv in ipairs(list) do
-			-- 先复制节点字段，再叠加订阅组的 DNS、域名策略和链式代理设置，避免修改解析结果。
-			-- 默认分组不写入配置；其余字段在全部组装完成后统一处理数字、空值和列表。
+			-- Copy the node fields first, and then overlay the subscription group’s DNS, domain name policy and chain proxy settings to avoid modifying the resolution results.
+			-- The default grouping is not written into the configuration; the remaining fields will be processed uniformly for numbers, null values and lists after all assembly is completed.
 			local values = {}
 			for key, value in pairs(vv) do
 				if key ~= "group" or value ~= "default" then
@@ -2207,7 +2207,7 @@ local function update_node(manual)
 			end
 			local node_type = vv.type
 			if node_type == "Xray" or node_type == "sing-box" then
-				-- sing-box/xray 节点域名解析
+				-- sing-box/xray Node domain name resolution
 				if domain_resolver and domain_resolver ~= "" and domain_resolver ~= "disable" then
 					values.domain_resolver = domain_resolver
 					if domain_resolver == "https" and domain_resolver_dns_https then
@@ -2224,7 +2224,7 @@ local function update_node(manual)
 					end
 					values.domain_strategy = ds
 				end
-				-- 订阅组链式代理
+				-- Subscription group chain proxy
 				if chain_node_type ~= "" then
 					if preproxy_node_group ~="" then
 						values.chain_proxy = "1"
@@ -2238,13 +2238,13 @@ local function update_node(manual)
 					end
 				end
 			end
-			-- 按 uci_set 的规则把数字转为字符串，省略空字符串和空列表，非空列表保留为 table。
-			-- 在覆盖完成后过滤空值，使订阅组的空设置也能清除同名节点字段。
+			-- press uci_set The rules of Convert numbers to strings, omit empty strings and empty lists, and keep non-empty lists as table。
+			-- Filter the null values after the overwriting is completed, so that the null settings of the subscription group can also clear the node field with the same name.
 			for key, value in pairs(values) do
 				if type(value) == "number" then value = value .. "" end
 				values[key] = #value > 0 and value or nil
 			end
-			-- 整个节点创建时只传一次字段表；ubus UCI 合并为一次请求，原生 UCI 也支持此接口。
+			-- The field table is only passed once when the entire node is created;ubus UCI Combined into one request, native UCI This interface is also supported.
 			uci:section(c_config, "nodes", api.gen_random_char(), values)
 		end
 	end
@@ -2281,7 +2281,7 @@ local function parse_link(raw, add_mode, group, sub_cfg)
 		local keyword_filter = add_mode == "2" and prepare_keyword_filter(sub_cfg)
 		local nodes, szType
 		local node_list = {}
-		-- SSD 似乎是这种格式 ssd:// 开头的
+		-- SSD It seems to be this format ssd:// beginning
 		if raw:find('ssd://') then
 			szType = 'ssd'
 			local nEnd = select(2, raw:find('ssd://'))
@@ -2294,13 +2294,13 @@ local function parse_link(raw, add_mode, group, sub_cfg)
 				password = nodes.password
 			}
 			local servers = {}
-			-- SS里面包着 干脆直接这样
+			-- SSwrapped inside Just do it like this
 			for _, server in ipairs(nodes.servers) do
 				tinsert(servers, setmetatable(server, { __index = extra }))
 			end
 			nodes = servers
 		else
-			-- ssd 外的格式
+			-- ssd format
 			if add_mode == "1" then
 				nodes = split(raw, "\n")
 			else
@@ -2322,23 +2322,23 @@ local function parse_link(raw, add_mode, group, sub_cfg)
 								local link = api.trim(dat[2]:gsub("#.*$", ""))
 								result = processData(dat[1], base64Decode(link), add_mode, group, sub_cfg)
 							else
-								local link = dat[2]:gsub("&amp;", "&"):gsub("%s*#%s*", "#")  -- 一些奇葩的链接用"&amp;"当做"&"，"#"前后带空格
+								local link = dat[2]:gsub("&amp;", "&"):gsub("%s*#%s*", "#")  -- Some weird links"&amp;"as"&"，"#"with spaces before and after
 								result = processData(dat[1], link, add_mode, group, sub_cfg)
 							end
 						end
 					else
-						log('跳过未知类型：' .. szType)
+						log('Skip unknown types:' .. szType)
 					end
 					-- log(result)
 					if result then
 						if result.error_msg then
-							log('丢弃节点：' .. result.remarks .. " ，原因：" .. result.error_msg)
+							log('Drop node:' .. result.remarks .. " , reason:" .. result.error_msg)
 						elseif not result.type then
-							log('丢弃节点：' .. result.remarks .. " ，找不到可使用二进制。")
-							-- 过滤无效物理网络节点（回环、全零等非网络出站卡片）
+							log('Drop node:' .. result.remarks .. " , no usable binary found.")
+							-- Filter out invalid physical network nodes (non-network outbound cards such as loopback, all-zero, etc.)
 						elseif (add_mode == "2" and is_filter_keyword(keyword_filter, result.remarks)) or not result.address or result.remarks == "NULL" or result.address == "127.0.0.1" or result.address == "0.0.0.0" or
 								(not datatypes.hostname(result.address) and not (api.is_ip(result.address))) then
-							log('丢弃过滤节点：' .. result.type .. ' 节点，' .. result.remarks)
+							log('Discard filter nodes:' .. result.type .. ' node,' .. result.remarks)
 						else
 							tinsert(node_list, result)
 						end
@@ -2348,7 +2348,7 @@ local function parse_link(raw, add_mode, group, sub_cfg)
 					end
 				end, function (err)
 					--log(err)
-					log(v, "解析错误，跳过此节点。")
+					log(v, "Parse error, skip this node.")
 				end
 			)
 			end
@@ -2362,11 +2362,11 @@ local function parse_link(raw, add_mode, group, sub_cfg)
 				}
 			end
 		end
-		log('成功解析【' .. group .. '】节点数量：' .. #node_list)
+		log('Successfully parsed【' .. group .. '】Number of nodes:' .. #node_list)
 		return node_list
 	else
 		if add_mode == "2" then
-			log('获取到的【' .. group .. '】订阅内容为空，可能是订阅地址无效，或是网络问题，请诊断！')
+			log('Obtained【' .. group .. '】The subscription content is empty. It may be that the subscription address is invalid or there is a network problem. Please diagnose!')
 		end
 		return {}
 	end
@@ -2397,14 +2397,14 @@ local execute = function()
 			local url_is_local
 			if fs.access(url) then
 				-- debug, reads local files.
-				log('正在订阅:【' .. remark .. '】' .. url)
+				log('Subscribing:【' .. remark .. '】' .. url)
 				url_is_local = true
 				tmp_file = url
 			else
 				ua = value.user_agent
 				local access_mode = value.access_mode
-				local result = (not access_mode) and "自动" or (access_mode == "direct" and "直连" or (access_mode == "proxy" and "代理" or "自动"))
-				log('正在订阅:【' .. remark .. '】' .. url .. ' [' .. result .. ']')
+				local result = (not access_mode) and "automatic" or (access_mode == "direct" and "direct connection" or (access_mode == "proxy" and "agent" or "automatic"))
+				log('Subscribing:【' .. remark .. '】' .. url .. ' [' .. result .. ']')
 				tmp_file = "/tmp/" .. cfgid
 				local return_code
 				return_code, value.http_code, headers = curl(url, tmp_file, ua, access_mode)
@@ -2428,11 +2428,11 @@ local execute = function()
 						value.domain_resolver_dns = resolver.domain_resolver_dns
 						value.domain_resolver_dns_https = resolver.domain_resolver_dns_https
 					end
-					-- 优先提取标准 Clash 订阅响应头中的账户用量与到期时间（不受节点变化与否影响）
+					-- Priority extraction criteria Clash Account usage and expiration time in the subscription response header (not affected by node changes or not)
 					if headers and headers ~= "" then
 						subscribe_info[cfgid] = parse_clash_sub_info(headers)
 					end
-					-- 开启日志事务缓冲：前置解析期间日志暂存，未变更时静默丢弃，避免定时任务刷屏
+					-- Enable log transaction buffering: logs are temporarily stored during pre-parsing and silently discarded when unchanged to avoid scheduled task refreshes.
 					log_buffer = {}
 					local parsed_nodes = parse_link(raw_data, "2", remark, value)
 					if auto_dns and resolver and resolver.nodes then
@@ -2454,14 +2454,14 @@ local execute = function()
 						md5_content = md5_content .. jsonStringify({protocol, dns or "", doh or ""})
 					end
 					local new_md5 = #parsed_nodes > 0 and api.md5_string(md5_content) or ""
-					-- 节点集合和最终生效的 DNS 都未变化时，跳过节点重写与服务重启。
+					-- Node set and final effective DNS If there are no changes, node rewriting and service restart will be skipped.
 					if not manual_sub and new_md5 ~= "" and old_md5 == new_md5 then
-						log_buffer = nil -- 无物理变动，直接丢弃暂存的丢弃与计数明细
-						log('订阅:【' .. remark .. '】没有变化，无需更新。')
+						log_buffer = nil -- There is no physical change, and the temporary discard and counting details are discarded directly.
+						log('Subscribe:【' .. remark .. '】No changes, no need to update.')
 					else
-						-- 节点发生变动时，回放前置解析期间的节点统计与丢弃日志
+						-- When the node changes, the node statistics and discard logs during the pre-parsing period are played back.
 						flush_log_buffer()
-						-- 暂存有效节点及其 MD5，完成节点更新后再一起写入配置。
+						-- Temporarily store valid nodes and their MD5, and then write the configuration together after completing the node update.
 						if #parsed_nodes > 0 then
 							nodeResult[#nodeResult + 1] = {
 								remark = remark,
@@ -2481,12 +2481,12 @@ local execute = function()
 		end
 		if #fail_list > 0 then
 			for index, value in ipairs(fail_list) do
-				log(string.format('【%s】订阅失败，可能是订阅地址无效，或是网络问题，请诊断！[%s]', (value.remark or ""), tostring(value.http_code or 0)))
+				log(string.format('【%s】Subscription failed. It may be that the subscription address is invalid or there is a network problem. Please diagnose![%s]', (value.remark or ""), tostring(value.http_code or 0)))
 			end
 		end
 		local nodes_changed = update_node(0)
 		local info_changed = update_subscribe_info()
-		-- 节点、引用关系和 MD5 必须在同一次提交中保存。
+		-- Nodes, reference relationships and MD5 Must be saved in the same commit.
 		for _, result in ipairs(nodeResult) do
 			uci_set(result.sub_cfg[".name"], "md5", result.md5)
 		end
@@ -2495,7 +2495,7 @@ local execute = function()
 			restart_required = nodes_changed
 			for _, value in ipairs(subscribe_list) do
 				if info_changed[value[".name"]] then
-					log(string.format('刷新订阅【%s】账户用量与到期时间信息。', (value.remark or "")))
+					log(string.format('Refresh subscription【%s】Account usage and expiration time information.', (value.remark or "")))
 				end
 			end
 		end
@@ -2503,16 +2503,16 @@ local execute = function()
 end
 
 if arg[1] == "start" then
-	log('开始订阅...')
+	log('Start subscribing...')
 	xpcall(execute, function(e)
 		flush_log_buffer()
 		log(e)
 		if type(debug) == "table" and type(debug.traceback) == "function" then
 			log(debug.traceback())
 		end
-		log('订阅发生错误。')
+		log('An error occurred with the subscription.')
 	end)
-	log('订阅完毕...\n')
+	log('Subscription completed...\n')
 elseif arg[1] == "add" then
 	local f = assert(io.open("/tmp/links.conf", 'r'))
 	local raw = f:read('*all')

@@ -7,7 +7,7 @@
 -- It is the common part of the template and cannot be used independently
 %>
 <style>
-/* 主下拉按钮的下箭头 */
+/* Down arrow for main dropdown button */
 .lv-arrow-down {
 	width: 0;
 	height: 0;
@@ -18,7 +18,7 @@
 	display: inline-block;
 	vertical-align: middle;
 }
-/* 组标题的右箭头（折叠） */
+/* Right arrow for group title (collapse) */
 .lv-arrow-right {
 	width: 0;
 	height: 0;
@@ -28,7 +28,7 @@
 	display: inline-block;
 	vertical-align: middle;
 }
-/* 组标题的下箭头（展开） */
+/* Down arrow for group title (expand) */
 .lv-arrow-down-small {
 	width: 0;
 	height: 0;
@@ -38,7 +38,7 @@
 	display: inline-block;
 	vertical-align: middle;
 }
-/* 基础列表项样式 */
+/* Basic list item styles */
 .cbi-listvalue-panel li[data-key] {
 	padding: 6px;
 	border-radius: 4px;
@@ -48,7 +48,7 @@
 	text-overflow: ellipsis;
 	transition: background-color 0.15s ease;
 }
-/* 悬停和选中颜色由当前控件的主题样式提供 */
+/* Hover and select colors are provided by the current control's theme style */
 .lv-dropdown-panel li[data-key]:hover {
 	background-color: var(--lv-hover-background, rgba(127, 127, 127, 0.1));
 }
@@ -78,7 +78,7 @@
 	justify-content: space-between;
 	box-sizing: border-box;
 }
-/* 使用控件自带箭头，清除主题背景箭头 */
+/* Use the built-in arrows of the control to clear the theme background arrows */
 .lv-dropdown-display.cbi-input-select {
 	background-image: none !important;
 }
@@ -328,7 +328,7 @@
 			const panelRadius = styleSelect.borderRadius;
 			const optionColor = colors.backgroundColor;
 			const titleColor = lv_getColorSchema(optionColor) === "light" ? lv_darker(optionColor, 30) : lv_lighter(optionColor, 30)
-			// 自带箭头已占据布局空间，右内边距使用主题的左内边距
+			// The built-in arrow already occupies the layout space, and the right padding uses the theme’s left padding.
 			const selectStyleCSS = [`#${CSS.escape(cbid + ".display")} {`, lv_style2Css(styleSelect, styleNames), lv_style2Css(styleSelect, ["backgroundColor"]), `padding-right: ${styleSelect.paddingLeft} !important;`, "}"]
 			const optionStyleCSS = [`#${CSS.escape(cbid + ".panel")}  {`, lv_style2Css(styleOption, styleNames), `background-color: ${optionColor};`, `color: ${colors.color};`, `border-radius: ${panelRadius};`, `color-scheme: ${styleSelect.colorScheme};`, `--lv-selected-background: ${colors.selectedBackground};`, `--lv-selected-color: ${colors.selectedColor};`, `--lv-hover-background: ${titleColor};`, "}"]
 			const titleStyleCSS = [`#${CSS.escape(cbid + ".panel")} .lv-group-title  {`, `background-color: ${titleColor} !important;`, `color: ${colors.color};`, "}"]
@@ -343,7 +343,7 @@
 			.replace(/[\x00-\x1F\x7F]/g, "");
 	}
 
-	// 高亮当前选中的项
+	// Highlight currently selected item
 	function lv_highlightSelectedItem(listContainer, hiddenSelect) {
 		const allItems = listContainer.querySelectorAll("li[data-key]");
 		const currentKey = hiddenSelect.options[0].value;
@@ -355,7 +355,7 @@
 		});
 	}
 
-	// 更新组内选中计数
+	// Update selected count within group
 	function lv_updateGroupCounts(cbid, listContainer, hiddenSelect, searchInput) {
 		const groups = listContainer.querySelectorAll(".lv-group");
 		const currentKey = hiddenSelect.options[0].value;
@@ -366,7 +366,7 @@
 			const span = document.getElementById("group-count-" + cbid + "-" + gname);
 			if (!span) return;
 			if (isSearching) {
-				// 搜索状态：显示匹配数量
+				// Search status: Shows the number of matches
 				let matchCount = 0;
 				items.forEach(li => {
 					if (li.style.display !== "none") matchCount++;
@@ -380,7 +380,7 @@
 					span.style.fontWeight = "normal";
 				}
 			} else {
-				// 默认状态：显示选中项数量
+				// Default state: Display the number of selected items
 				let selectedCount = 0;
 				items.forEach(li => {
 					if (li.getAttribute('data-key') === currentKey) {
@@ -399,7 +399,7 @@
 		});
 	}
 
-	//搜索过滤器：按 name 或 label 做模糊匹配，搜索时自动展开所有组并隐藏不匹配条目
+	//Search filter: Press name or label Do fuzzy matching, automatically expand all groups and hide unmatched entries when searching
 	function lv_filterList(keyword, cbid, listContainer, hiddenSelect, searchInput) {
 		keyword = (keyword || "").toLowerCase().trim();
 		const topItems = listContainer.querySelectorAll("ul li[data-key]");
@@ -440,7 +440,7 @@
 		lv_highlightSelectedItem(listContainer, hiddenSelect);
 	}
 
-	// 切换单个组（点击组标题）
+	// Toggle individual groups (click on the group title)
 	function lv_toggleGroup(listContainer, cbid, g) {
 		g = lv_idSafe(g);
 		const group = listContainer.querySelector(".lv-group[data-group='" + g + "']");
@@ -474,7 +474,7 @@
 		}
 	}
 
-	// 展开包含当前 hiddenSelect 值的组（初始化或打开面板时使用）
+	// Expand contains current hiddenSelect Group of values (used when initializing or opening a panel)
 	function lv_expandGroupOfCurrent(cbid, listContainer, hiddenSelect) {
 		const key = hiddenSelect.options[0].value;
 		if (!key) return;
@@ -514,7 +514,7 @@
 		}
 	}
 
-	// 计算panel位置
+	// Calculatepanellocation
 	function lv_repositionPanel(panel, display) {
 		if (!panel || panel.style.display === "none") return;
 		const rect = display.getBoundingClientRect();
@@ -554,7 +554,7 @@
 		panel.style.visibility = "";
 	}
 
-	// 打开/关闭面板
+	// open/Close panel
 	function lv_openPanel(cbid, display, panel, listContainer, hiddenSelect, searchInput) {
 		if (!panel._moved) {
 			document.body.appendChild(panel);
@@ -564,7 +564,7 @@
 		lv_highlightSelectedItem(listContainer, hiddenSelect);
 		panel.style.display = "block";
 		lv_repositionPanel(panel, display);
-		// 失焦监听
+		// Out of focus monitoring
 		const handler = function(e){
 			const target = e.target;
 			if (panel.style.display !== "none") {
@@ -575,7 +575,7 @@
 		}
 		panel._docClickHandler = handler;
 		document.addEventListener("click", handler);
-		// 滚动 / resize 自动 reposition
+		// scroll / resize automatic reposition
 		let ticking = false;
 		const repositionHandler = function () {
 			if (ticking) return;
@@ -606,7 +606,7 @@
 		}
 	}
 
-	// 动态生成下拉框
+	// Dynamically generate drop-down boxes
 	window.lv_dropdown_rendered = {};
 	function lv_escape_html(s) {
 		return s.replace(/[&<>"']/g, c => ({
@@ -615,7 +615,7 @@
 	}
 
 	function lv_change(cbid, listContainer, hiddenSelect, labelSpan, searchInput, new_key, new_text) {
-		//改值
+		//Change value
 		hiddenSelect.options[0].value = new_key;
 		hiddenSelect.options[0].text = new_key;
 		hiddenSelect.value = new_key;
@@ -633,7 +633,7 @@
 
 		let html = "";
 
-		// 无组项
+		// No group items
 		if (data.ungrouped && data.ungrouped.length > 0) {
 			html += `<ul style="list-style:none;padding:0;margin:0 0 8px 0;">`;
 
@@ -651,7 +651,7 @@
 			html += `</ul>`;
 		}
 
-		// 分组项
+		// grouping items
 		const groupPool = window.lv_groups_pool && window.lv_groups_pool[data.appname];
 		data.group_order.forEach((gname, index) => {
 			const items = data.groups ? data.groups[gname] : groupPool && groupPool[data.group_refs[index]];
@@ -692,7 +692,7 @@
 		lv_adaptiveStyle(cbid);
 		lv_updateGroupCounts(cbid, listContainer, hiddenSelect, searchInput);
 
-		// 点击项（无组与组内项都使用 li[data-key]）
+		// Click items (used for both no group and group items) li[data-key]）
 		listContainer.addEventListener("click", function(e){
 			let li = e.target;
 			while(li && li !== listContainer && !li.hasAttribute('data-key')) li = li.parentNode;
@@ -702,7 +702,7 @@
 
 			const changed = key !== hiddenSelect.value;
 			if (changed) {
-				//改值
+				//Change value
 				lv_change(cbid, listContainer, hiddenSelect, labelSpan, searchInput, key, text);
 			}
 			lv_closePanel(cbid,panel,listContainer,hiddenSelect,searchInput);
@@ -713,7 +713,7 @@
 			}
 		});
 
-		// 搜索功能
+		// Search function
 		searchInput.addEventListener("input", function() {
 			lv_filterList(this.value, cbid, listContainer, hiddenSelect, searchInput);
 			lv_repositionPanel(panel, display);
@@ -726,7 +726,7 @@
 			searchInput.blur();
 		});
 
-		// 切换组
+		// switch group
 		listContainer.querySelectorAll(".lv-group-title").forEach(title => {
 			title.addEventListener("click", function() {
 				const g = this.closest(".lv-group")?.getAttribute("data-group");
@@ -737,7 +737,7 @@
 			});
 		});
 
-		// 防止 panel 惯性滚动穿透
+		// prevent panel Inertial rolling penetration
 		panel.addEventListener('wheel', function (e) {
 			const deltaY = e.deltaY;
 			const scrollTop = panel.scrollTop;
@@ -757,7 +757,7 @@
 		}, { passive: false });
 	}
 
-	//截断display字符长度
+	//Truncatedisplaycharacter length
 	window.lv_labelSpan_maxWidth = {};
 	function lv_ellipsisByWidth(cbid, text) {
 		const el = document.getElementById(cbid + ".label");

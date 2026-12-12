@@ -32,14 +32,14 @@ check_run_environment() {
 		if [ "$dnsmasq_nftset" -eq 1 ] && [ "$has_fw4" -eq 1 ]; then
 			USE_TABLES="nftables"
 		elif [ "$has_ipset" -eq 1 ] && [ "$has_ipt" -eq 1 ] && [ "$dnsmasq_ipset" -eq 1 ]; then
-			echolog "警告：nftables (fw4) 应用环境不完整，切换至 iptables。(has_fw4:$has_fw4/dnsmasq_nftset:$dnsmasq_nftset)"
+			echolog "Warning:nftables (fw4) The application environment is incomplete, switch to iptables。(has_fw4:$has_fw4/dnsmasq_nftset:$dnsmasq_nftset)"
 			USE_TABLES="iptables"
 		fi
 	else
 		if [ "$has_ipset" -eq 1 ] && [ "$has_ipt" -eq 1 ] && [ "$dnsmasq_ipset" -eq 1 ]; then
 			USE_TABLES="iptables"
 		elif [ "$dnsmasq_nftset" -eq 1 ] && [ "$has_fw4" -eq 1 ]; then
-			echolog "警告：iptables (fw3) 应用环境不完整，切换至 nftables。(has_ipt:$has_ipt/has_ipset:$has_ipset/dnsmasq_ipset:$dnsmasq_ipset)"
+			echolog "Warning:iptables (fw3) The application environment is incomplete, switch to nftables。(has_ipt:$has_ipt/has_ipset:$has_ipset/dnsmasq_ipset:$dnsmasq_ipset)"
 			USE_TABLES="nftables"
 		fi
 	fi
@@ -57,17 +57,17 @@ check_run_environment() {
 			nftflag=1
 			local v_num=$(echo "$dnsmasq_ver" | tr -cd '0-9')
 			if [ "${v_num:-0}" -lt 292 ]; then
-				echolog "提示：Dnsmasq ($dnsmasq_ver) 低于 2.92，建议升级以增强稳定性。"
+				echolog "Tips:Dnsmasq ($dnsmasq_ver) lower than 2.92, it is recommended to upgrade to enhance stability."
 			fi
 		fi
 		local pkg
 		for pkg in $dep_list; do
 			if [ ! -s "${file_path}/${pkg}${file_ext}" ]; then
-				echolog "警告：${USE_TABLES} 透明代理缺失基础依赖 ${pkg}！"
+				echolog "Warning:${USE_TABLES} Transparent proxy lacks basic dependencies ${pkg}！"
 			fi
 		done
 	else
-		echolog "警告：不满足任何透明代理系统环境。(has_fw4:$has_fw4/has_ipt:$has_ipt/has_ipset:$has_ipset/dnsmasq_nftset:$dnsmasq_nftset/dnsmasq_ipset:$dnsmasq_ipset)"
+		echolog "Warning: Any transparent proxy system environment is not satisfied.(has_fw4:$has_fw4/has_ipt:$has_ipt/has_ipset:$has_ipset/dnsmasq_nftset:$dnsmasq_nftset/dnsmasq_ipset:$dnsmasq_ipset)"
 	fi
 }
 
@@ -205,7 +205,7 @@ run_singbox() {
 	if [ "${status}" = 0 ]; then
 		ln_run "$SINGBOX_BIN" "sing-box" "${log_file}" run -c "$config_file"
 	else
-		echolog "Sing-box 配置文件 $config_file 校验有误，进程启动失败，错误信息："
+		echolog "Sing-box Configuration file $config_file The verification is incorrect, the process startup fails, and the error message is:"
 		cat ${test_log_file} >> ${LOG_FILE}
 	fi
 	[ "$test_log_file" != "$log_file" ] && rm -f "${test_log_file}"
@@ -304,7 +304,7 @@ run_xray() {
 	if [ "${status}" = 0 ]; then
 		ln_run "$XRAY_BIN" "xray" "${log_file}" run -c "$config_file"
 	else
-		echolog "Xray 配置文件 $config_file 校验有误，进程启动失败，错误信息："
+		echolog "Xray Configuration file $config_file The verification is incorrect, the process startup fails, and the error message is:"
 		cat ${test_log_file} >> ${LOG_FILE}
 	fi
 	[ "$test_log_file" != "$log_file" ] && rm -f "${test_log_file}"
@@ -368,7 +368,7 @@ run_socks() {
 	if [ "$(config_get_type $node)" = "socks" ]; then
 		type="socks"
 		server_host="127.0.0.1"
-		remarks="Socks 配置($server_port 端口)"
+		remarks="Socks Configuration($server_port port)"
 	fi
 
 	[ -n "$relay_port" ] && {
@@ -380,12 +380,12 @@ run_socks() {
 	if [ -n "$server_host" ] && [ -n "$server_port" ]; then
 		check_host $server_host
 		[ $? != 0 ] && {
-			echolog "  - Socks节点：[$remarks]${server_host} 是非法的服务器地址，无法启动！"
+			echolog "  - SocksNode:[$remarks]${server_host} It is an illegal server address and cannot be started!"
 			return 1
 		}
 		tmp="${server_host}:${server_port}"
 	else
-		error_msg="某种原因，此 Socks 服务的相关配置已失联，启动中止！"
+		error_msg="for some reason, this Socks The relevant configuration of the service has been lost and the startup was aborted!"
 	fi
 
 	if [ "$type" = "sing-box" ] || [ "$type" = "xray" ]; then
@@ -400,10 +400,10 @@ run_socks() {
 	fi
 
 	[ -n "${error_msg}" ] && {
-		[ "$bind" != "127.0.0.1" ] && echolog "  - Socks节点：[$remarks]${tmp}，启动中止 ${bind}:${socks_port} ${error_msg}"
+		[ "$bind" != "127.0.0.1" ] && echolog "  - SocksNode:[$remarks]${tmp}, start abort ${bind}:${socks_port} ${error_msg}"
 		return 1
 	}
-	[ "$bind" != "127.0.0.1" ] && echolog "  - Socks节点：[$remarks]${tmp}，启动 ${bind}:${socks_port}"
+	[ "$bind" != "127.0.0.1" ] && echolog "  - SocksNode:[$remarks]${tmp}, start ${bind}:${socks_port}"
 
 	json_init
 	json_add_string "node" "${node}"
@@ -568,7 +568,7 @@ start_global() {
 		fi
 		if [ "$is_socks_cfg" = "1" ] ; then
 			server_host="127.0.0.1"
-			remarks="Socks 配置($port 端口)"
+			remarks="Socks Configuration($port port)"
 		fi
 	fi
 
@@ -577,11 +577,11 @@ start_global() {
 	[ -n "$server_host" ] && [ -n "$port" ] && {
 		check_host $server_host
 		[ $? != 0 ] && {
-			echolog "全局节点：[$remarks]${server_host} 是非法的服务器地址，无法启动！"
+			echolog "Global node:[$remarks]${server_host} It is an illegal server address and cannot be started!"
 			return 1
 		}
 	}
-	echolog "全局节点：[$remarks]，监听端口：$REDIR_PORT"
+	echolog "Global node:[$remarks], listening port:$REDIR_PORT"
 	local on_node_socks=1
 	local node_socks_bind_local=$(config_n_get @global[0] node_socks_bind_local 1)
 	local node_socks_bind="127.0.0.1"
@@ -590,7 +590,7 @@ start_global() {
 	GLOBAL_HTTP_port=$(config_n_get @global[0] node_http_port 0)
 	[ "$GLOBAL_HTTP_port" != "0" ] && local on_node_http=1
 	if [ $PROXY_IPV6 = "1" ]; then
-		echolog "开启实验性IPv6透明代理(TProxy)，请确认您的节点及类型支持IPv6！"
+		echolog "Turn on experimentalIPv6transparent proxy(TProxy), please confirm that your node and type supportIPv6！"
 	fi
 	if [ "${TCP_PROXY_WAY}" = "redirect" ]; then
 		can_ipt=$(echo "$REDIRECT_LIST" | grep "$type")
@@ -643,7 +643,7 @@ start_global() {
 			local geoip_path="${GEO_DIR%/}/geoip.dat"
 			local geosite_path="${GEO_DIR%/}/geosite.dat"
 			if [ ! -s "$geoip_path" ] || [ ! -s "$geosite_path" ]; then
-				echolog "* 缺少Geo规则文件，TCP Sing-Box分流节点无法正常使用！"
+				echolog "* missingGeorules file,TCP Sing-BoxThe shunt node cannot be used normally!"
 			fi
 			[ "$(config_n_get $NODE fakedns)" = "1" ] && {
 				USE_FAKEDNS=1
@@ -727,7 +727,7 @@ start_global() {
 			local geoip_path="${GEO_DIR%/}/geoip.dat"
 			local geosite_path="${GEO_DIR%/}/geosite.dat"
 			if [ ! -s "$geoip_path" ] || [ ! -s "$geosite_path" ]; then
-				echolog "* 缺少Geo规则文件，TCP Xray分流节点无法正常使用！"
+				echolog "* missingGeorules file,TCP XrayThe shunt node cannot be used normally!"
 			fi
 			[ "$(config_n_get $NODE fakedns)" = "1" ] && {
 				USE_FAKEDNS=1
@@ -786,7 +786,7 @@ start_global() {
 		json_add_string "local_port" "$REDIR_PORT"
 		lua $UTIL_NAIVE gen_config "$(json_dump)" > $config_file
 		ln_run "$(first_type naive)" naive $log_file "$config_file"
-		echolog "注意：Naiveproxy 不支持 UDP 转发！"
+		echolog "Note:Naiveproxy Not supported UDP Forward!"
 	;;
 	ssr)
 		[ "${TCP_PROXY_WAY}" = "tproxy" ] && json_add_string "tcp_tproxy" "true"
@@ -865,7 +865,7 @@ start_socks() {
 	[ "$SOCKS_ENABLED" = "1" ] && {
 		local ids=$(uci show $CONFIG | grep "=socks" | awk -F '.' '{print $2}' | awk -F '=' '{print $1}')
 		[ -n "$ids" ] && {
-			echolog "分析 Socks 服务的节点配置..."
+			echolog "analysis Socks Service node configuration..."
 			for id in $ids; do
 				local enabled=$(config_n_get $id enabled 0)
 				[ "$enabled" = "0" ] && continue
@@ -886,7 +886,7 @@ start_socks() {
 				[ "$enable_autoswitch" = "1" ] && no_rec=1
 				NO_REC_PROCESS=$no_rec $APP_PATH/app.sh run_socks flag=$id node=$node bind=$bind socks_port=$port config_file=$config_file http_port=$http_port http_config_file=$http_config_file log_file=$log_file
 				set_cache_var "${id}" "$node"
-				#自动切换逻辑
+				#Automatic switching logic
 				[ "$enable_autoswitch" = "1" ] && { $APP_PATH/socks_auto_switch.sh ${id} > /dev/null 2>&1 & }
 			done
 		}
@@ -898,7 +898,7 @@ socks_node_switch() {
 	eval_set_val "$@"
 	[ -n "$flag" ] && [ -n "$new_node" ] && {
 		local suffix pf filename
-		# 结束 SS 插件进程
+		# end SS Plug-in process
 		for suffix in "" "+http"; do
 			pf="$TMP_PATH/${flag}${suffix}_plugin.pid"
 			[ -s "$pf" ] && kill -9 "$(head -n1 "$pf")" >/dev/null 2>&1
@@ -954,7 +954,7 @@ start_crontab() {
 	fi
 
 	if [ "$1" = "cron" ]; then
-		echolog "当前为计划任务自动运行，不重新配置定时任务。"
+		echolog "Currently, scheduled tasks run automatically and scheduled tasks are not reconfigured."
 		return
 	fi
 
@@ -1001,11 +1001,11 @@ start_crontab() {
 	}
 
 	# ===== stop/start/restart =====
-	add_service_cron "$(config_n_get @global_delay[0] stop_week_mode)" "$(config_n_get @global_delay[0] stop_time_mode)" "stop" "配置定时任务：自动关闭服务。"
+	add_service_cron "$(config_n_get @global_delay[0] stop_week_mode)" "$(config_n_get @global_delay[0] stop_time_mode)" "stop" "Configure scheduled tasks: automatically shut down the service."
 
-	add_service_cron "$(config_n_get @global_delay[0] start_week_mode)" "$(config_n_get @global_delay[0] start_time_mode)" "start" "配置定时任务：自动开启服务。"
+	add_service_cron "$(config_n_get @global_delay[0] start_week_mode)" "$(config_n_get @global_delay[0] start_time_mode)" "start" "Configure scheduled tasks: automatically start the service."
 
-	add_service_cron "$(config_n_get @global_delay[0] restart_week_mode)" "$(config_n_get @global_delay[0] restart_time_mode)" "restart" "配置定时任务：自动重启服务。"
+	add_service_cron "$(config_n_get @global_delay[0] restart_week_mode)" "$(config_n_get @global_delay[0] restart_time_mode)" "restart" "Configure scheduled tasks: automatically restart the service."
 
 	# ===== rule update =====
 	local rules_update_week_mode=$(config_n_get @global_rules[0] update_week_mode)
@@ -1017,7 +1017,7 @@ start_crontab() {
 		else
 			echo "$rule_t ${setsid_cmd}lua $APP_PATH/rule_update.lua log all cron > /dev/null 2>&1 &" >>/etc/crontabs/root
 		fi
-		echolog "配置定时任务：自动更新规则。"
+		echolog "Configure scheduled tasks: automatic update rules."
 	fi
 
 	# ===== subscribe =====
@@ -1030,7 +1030,7 @@ start_crontab() {
 			remark=$(config_n_get "$item" remark)
 			sub_update_time_mode=$(config_n_get $item update_time_mode)
 			echo "$item" >> "$TMP_SUB_PATH/${sub_update_week_mode}_${sub_update_time_mode}"
-			echolog "配置定时任务：自动更新【$remark】订阅。"
+			echolog "Configure scheduled tasks: automatic update【$remark】Subscribe."
 		fi
 	done
 	if [ -d "$TMP_SUB_PATH" ]; then
@@ -1053,10 +1053,10 @@ start_crontab() {
 	if [ "$ENABLED_DEFAULT_ACL" = "1" ] || [ "$ENABLED_ACLS" = "1" ]; then
 		if [ "$update_loop" = "1" ]; then
 			$APP_PATH/tasks.sh > /dev/null 2>&1 &
-			echolog "自动更新：启动循环更新进程。"
+			echolog "Automatic update: Start the cyclic update process."
 		fi
 	else
-		echolog "运行于非代理模式，仅允许服务启停的定时任务。"
+		echolog "Runs in non-agent mode and only allows scheduled tasks to start and stop services."
 	fi
 
 	[ -x /etc/init.d/cron ] && /etc/init.d/cron restart >/dev/null 2>&1
@@ -1066,11 +1066,11 @@ stop_crontab() {
 	[ "$1" = "cron" ] && return
 	clean_crontab
 	[ -x /etc/init.d/cron ] && /etc/init.d/cron restart >/dev/null 2>&1
-	#echolog "清除定时执行命令。"
+	#echolog "Clear scheduled execution commands."
 }
 
 get_direct_dns_mode() {
-	# SmartDNS 使用独立直连列表，其余 DNS 分流模式继续读取原来的设置。
+	# SmartDNS Use a separate direct list, and the rest DNS Offload mode continues to read the original settings.
 	if [ "$ENABLED_DEFAULT_ACL" = "1" ] && [ "$DNS_SHUNT" = "smartdns" ]; then
 		echo auto
 	else
@@ -1079,13 +1079,13 @@ get_direct_dns_mode() {
 }
 
 start_dns() {
-	echolog "DNS域名解析："
+	echolog "DNSDomain name resolution:"
 
 	local china_ng_local_dns="${LOCAL_DNS}"
 	local v2ray_local_dns
 	local direct_dns_mode=$(get_direct_dns_mode)
 
-	#获取访问控制节点所使用的DNS分流模式
+	#Get the access control node usedDNSshunt mode
 	local ACL_RULE_DNSMASQ=0
 	for acl_section in $(uci show ${CONFIG} | grep "=acl_rule" | cut -d '.' -sf 2 | cut -d '=' -sf 1); do
 		if [ "$(config_n_get $acl_section enabled)" = "1" ] && \
@@ -1113,7 +1113,7 @@ start_dns() {
 				set_cache_var "LOCAL_DNS" "$LOCAL_DNS"
 				ln_run "$(first_type chinadns-ng)" chinadns-ng "/dev/null" -b :: -l ${NEXT_DNS_LISTEN_PORT} -c ${china_ng_local_dns} -d chn
 				echolog "  - ChinaDNS-NG(${LOCAL_DNS}) -> ${china_ng_local_dns}"
-				echolog "  * 请确保上游直连 DNS 支持 TCP 查询。"
+				echolog "  * Please ensure direct upstream connection DNS support TCP Query."
 				NEXT_DNS_LISTEN_PORT=$(expr $NEXT_DNS_LISTEN_PORT + 1)
 			fi
 		;;
@@ -1123,7 +1123,7 @@ start_dns() {
 		;;
 	esac
 
-	# 追加直连DNS到iptables/nftables
+	# Add direct connectionDNSArriveiptables/nftables
 	add_default_port() {
 		[ -z "$1" ] && echo "" || echo "$1" | awk -F',' '{for(i=1;i<=NF;i++){if($i !~ /#/) $i=$i"#53";} print $0;}' OFS=','
 	}
@@ -1135,7 +1135,7 @@ start_dns() {
 		DIRECT_DNS=$(add_default_port "$DIRECT_DNS")
 		echo "$IPT_APPEND_DNS" | grep -q -E "(^|,)$DIRECT_DNS(,|$)" || IPT_APPEND_DNS="${IPT_APPEND_DNS:+$IPT_APPEND_DNS,}$DIRECT_DNS"
 	}
-	# 排除127.0.0.1的条目
+	# exclude127.0.0.1entry
 	IPT_APPEND_DNS=$(echo "$IPT_APPEND_DNS" | awk -F',' '{for(i=1;i<=NF;i++) if($i !~ /^127\.0\.0\.1/) printf (i>1?",":"") $i; print ""}' | sed 's/^,\|,$//g')
 
 	TUN_DNS="127.0.0.1#${NEXT_DNS_LISTEN_PORT}"
@@ -1255,8 +1255,8 @@ start_dns() {
 
 	[ -n "${resolve_dns_log}" ] && echolog "  - ${resolve_dns_log}"
 
-	[ -n "${TCP_PROXY_DNS}" ] && echolog "  * 请确认上游 DNS 支持 TCP 查询，如非直连地址，确保 TCP 代理打开，并且已经正确转发！"
-	[ -n "${UDP_PROXY_DNS}" ] && echolog "  * 请确认上游 DNS 支持 UDP 查询并已使用 UDP 节点，如上游 DNS 非直连地址，确保 UDP 代理打开，并且已经正确转发！"
+	[ -n "${TCP_PROXY_DNS}" ] && echolog "  * Please confirm the upstream DNS support TCP Query, if it is not a direct address, make sure TCP The proxy is turned on and has been forwarded correctly!"
+	[ -n "${UDP_PROXY_DNS}" ] && echolog "  * Please confirm the upstream DNS support UDP Query and used UDP Node, such as upstream DNS Indirectly connected address, ensure UDP The proxy is turned on and has been forwarded correctly!"
 
 	local china_ng_listen=0
 	[ "${DNS_SHUNT}" = "smartdns" ] && {
@@ -1272,13 +1272,13 @@ start_dns() {
 			local smartdns_default_dns=$(config_n_get @global[0] smartdns_default_dns direct)
 			local smartdns_listen_port=$(get_new_port "$(expr $NEXT_DNS_LISTEN_PORT + 1)")
 			[ -n "$smartdns_listen_port" ] || {
-				echolog "  * SmartDNS 无法获取可用的 DNS 监听端口！"
+				echolog "  * SmartDNS Unable to obtain available DNS Listening port!"
 				return 1
 			}
 			local smartdns_config="${GLOBAL_ACL_PATH}/smartdns.conf"
 			local subnet_ip=$(config_n_get @global[0] remote_dns_client_ip)
-			echolog "  - SmartDNS(127.0.0.1#${smartdns_listen_port})，直连 DNS：${SMARTDNS_DIRECT_DNS} -> 分组(direct)"
-			[ "${SMARTDNS_LOCAL_PORT:-0}" != "0" ] && echolog "  - SmartDNS 直连入口：${LOCAL_DNS} -> 分组(direct)"
+			echolog "  - SmartDNS(127.0.0.1#${smartdns_listen_port}), direct connection DNS：${SMARTDNS_DIRECT_DNS} -> Group(direct)"
+			[ "${SMARTDNS_LOCAL_PORT:-0}" != "0" ] && echolog "  - SmartDNS Direct entrance:${LOCAL_DNS} -> Group(direct)"
 
 			lua "$APP_PATH/helper_smartdns_add.lua" -FLAG "default" \
 				-LISTEN_PORT "$smartdns_listen_port" -DIRECT_DNS "$SMARTDNS_DIRECT_DNS" -LOCAL_PORT "${SMARTDNS_LOCAL_PORT:-0}" -DNS_REDIRECT "${DNS_REDIRECT}" \
@@ -1294,7 +1294,7 @@ start_dns() {
 				-UI_PORT "$(config_n_get @global[0] smartdns_ui_port 9880)" \
 				-UI_DATA_DIR "$(config_n_get @global[0] smartdns_ui_data_dir "$TMP_PATH2/smartdns")" \
 				-UI_LOG_MAX_AGE "$(config_n_get @global[0] smartdns_ui_log_max_age 7)" || {
-				echolog "  * SmartDNS 配置生成失败！"
+				echolog "  * SmartDNS Configuration generation failed!"
 				return 1
 			}
 			ln_run "$smartdns_bin" smartdns "/dev/null" -f -c "$smartdns_config" -p "${GLOBAL_ACL_PATH}/smartdns.pid"
@@ -1302,7 +1302,7 @@ start_dns() {
 			USE_DEFAULT_DNS="chinadns_ng"
 		else
 			DNS_SHUNT="dnsmasq"
-			echolog "  * 未安装SmartDNS，默认使用Dnsmasq进行域名解析！"
+			echolog "  * Not installedSmartDNS, used by defaultDnsmasqPerform domain name resolution!"
 		fi
 	}
 
@@ -1310,7 +1310,7 @@ start_dns() {
 		chinadns_ng_min=2024.04.13
 		chinadns_ng_now=$($(first_type chinadns-ng) -V | grep -i "ChinaDNS-NG " | awk '{print $2}')
 		if [ $(check_ver "$chinadns_ng_now" "$chinadns_ng_min") = 1 ]; then
-			echolog "  * 注意：当前 ChinaDNS-NG 版本为[ $chinadns_ng_now ]，请更新到[ $chinadns_ng_min ]或以上版本，否则 DNS 有可能无法正常工作！"
+			echolog "  * NOTE: Currently ChinaDNS-NG The version is[ $chinadns_ng_now ], please update to[ $chinadns_ng_min ]or above, otherwise DNS It may not work properly!"
 		fi
 
 		[ "$FILTER_PROXY_IPV6" = "1" ] && DNSMASQ_FILTER_PROXY_IPV6=0
@@ -1318,7 +1318,7 @@ start_dns() {
 		china_ng_listen="127.0.0.1#${china_ng_listen_port}"
 		[ -z "${china_ng_trust_dns}" ] && local china_ng_trust_dns=${TUN_DNS}
 
-		echolog "  - ChinaDNS-NG(${china_ng_listen})：直连DNS：${china_ng_local_dns}，可信DNS：${china_ng_trust_dns}"
+		echolog "  - ChinaDNS-NG(${china_ng_listen}): direct connectionDNS：${china_ng_local_dns}, credibleDNS：${china_ng_trust_dns}"
 
 		china_ng_listen="${china_ng_listen},::1#${china_ng_listen_port}"
 
@@ -1345,7 +1345,7 @@ start_dns() {
 
 	[ "$USE_DEFAULT_DNS" = "remote" ] && {
 		dnsmasq_version=$(dnsmasq -v | grep -i "Dnsmasq version " | awk '{print $3}')
-		[ "$(check_ver "$dnsmasq_version" "2.87")" = "1" ] && echolog "Dnsmasq版本低于2.87，有可能无法正常使用！！！"
+		[ "$(check_ver "$dnsmasq_version" "2.87")" = "1" ] && echolog "Dnsmasqversion lower than2.87, it may not work properly! ! !"
 	}
 
 	local DNSMASQ_TUN_DNS=$(normalize_dns $TUN_DNS 53)
@@ -1404,7 +1404,7 @@ start_haproxy() {
 	[ "$(config_n_get @global_haproxy[0] balancing_enable 0)" != "1" ] && return
 	local haproxy_ver=$($(first_type haproxy) -v 2>/dev/null | awk 'NR==1 {print $3}' | cut -d'-' -f1)
 	if [ "$(check_ver "$haproxy_ver" "3.0.0")" = "1" ]; then
-		echolog "* 注意：haproxy($haproxy_ver) 程序版本低，HAPROXY 负载均衡启动失败，请更新到 3.0 以上版本。"
+		echolog "* Note:haproxy($haproxy_ver) The program version is low,HAPROXY Load balancing failed to start, please update to 3.0 version above."
 		return
 	fi
 	local haproxy_path=$TMP_PATH/haproxy
@@ -1504,7 +1504,7 @@ acl_app() {
 						set_cache_var "ACL_${sid}_default" "1"
 						[ "$GLOBAL_SHUNT_NODE_FAKEDNS" = "1" ] && use_fakedns=1
 					else
-						echolog "  - 全局节点未启用，跳过【${remarks}】"
+						echolog "  - The global node is not enabled, skip [${remarks}】"
 					fi
 				else
 					([ "$(config_get_type $node)" = "nodes" ] || [ "$(config_get_type $node)" = "socks" ]) && {
@@ -1570,7 +1570,7 @@ acl_app() {
 								chinadns_ng_min=2024.04.13
 								chinadns_ng_now=$($(first_type chinadns-ng) -V | grep -i "ChinaDNS-NG " | awk '{print $2}')
 								if [ $(check_ver "$chinadns_ng_now" "$chinadns_ng_min") = 1 ]; then
-									echolog "  * 注意：当前 ChinaDNS-NG 版本为[ $chinadns_ng_now ]，请更新到[ $chinadns_ng_min ]或以上版本，否则 DNS 有可能无法正常工作！"
+									echolog "  * NOTE: Currently ChinaDNS-NG The version is[ $chinadns_ng_now ], please update to[ $chinadns_ng_min ]or above, otherwise DNS It may not work properly!"
 								fi
 
 								[ "$filter_proxy_ipv6" = "1" ] && dnsmasq_filter_proxy_ipv6=0
@@ -1738,12 +1738,12 @@ start() {
 	[ "$ENABLED_DEFAULT_ACL" = 1 ] && {
 		mkdir -p ${GLOBAL_ACL_PATH}
 		start_global || {
-			echolog "全局节点启动失败，停止服务。"
+			echolog "The global node failed to start and the service stopped."
 			stop
 			return 1
 		}
 		start_dns || {
-			echolog "DNS 启动失败，停止服务。"
+			echolog "DNS Failed to start, stop the service."
 			stop
 			return 1
 		}
@@ -1762,7 +1762,7 @@ start() {
 	fi
 
 	start_crontab "$1"
-	echolog "运行完成！\n"
+	echolog "Run complete!\n"
 
 	[ "$ENABLED" = 1 ] && [ "$1" = "boot" ] && {
 		local cfgids item
@@ -1784,7 +1784,7 @@ stop() {
 	eval_cache_var
 	[ -n "$USE_TABLES" ] && source $APP_PATH/${USE_TABLES}.sh stop
 	delete_ip2route
-	# 结束 SS 插件进程
+	# end SS Plug-in process
 	# kill_all xray-plugin v2ray-plugin obfs-local shadow-tls
 	local pid_file pid
 	find "$TMP_PATH" -type f -name '*_plugin.pid' 2>/dev/null | while read -r pid_file; do
@@ -1813,8 +1813,8 @@ stop() {
 		if [ -z "${ACL_default_dns_port}" ] || [ -n "${bak_dnsmasq_dns_redirect}" ]; then
 			uci -q del_list dhcp.@dnsmasq[0].addnmount="${GLOBAL_DNSMASQ_CONF_PATH}"
 			uci -q commit dhcp
-			# 重启前后都由全局代理使用系统 dnsmasq 时，交给 start_dns() 加载新配置。
-			# 单独停服、禁用全局代理、切换模式或启动失败时，由 stop() 恢复系统 DNS。
+			# The system is used by the global agent before and after restarting dnsmasq when, give it to start_dns() Load new configuration.
+			# When the service is stopped individually, the global agent is disabled, the mode is switched, or the startup fails, the stop() Restore system DNS。
 			local restart_dnsmasq=1
 			if [ "${PASSWALL_RESTART:-0}" = "1" ] && [ "$ENABLED_DEFAULT_ACL" = "1" ] && [ -z "$ACL_default_dns_port" ] &&
 			   [ "$(config_n_get @global[0] enabled 0)" = "1" ] && [ "$(config_n_get @global[0] dns_redirect 1)" = "0" ]; then
@@ -1831,7 +1831,7 @@ stop() {
 		[ -n "${bak_bridge_nf_ip6t}" ] && sysctl -w net.bridge.bridge-nf-call-ip6tables=${bak_bridge_nf_ip6t} >/dev/null 2>&1
 	}
 	rm -rf $TMP_PATH
-	echolog "清空并关闭相关程序和缓存完成。"
+	echolog "Clear and close related programs and cache to complete."
 	exit 0
 }
 
@@ -1912,7 +1912,7 @@ get_config() {
 	SMARTDNS_LOCAL_PORT=0
 	SMARTDNS_DIRECT_DNS=
 	if [ "$ENABLED_DEFAULT_ACL" = "1" ] && [ "$DNS_SHUNT" = "smartdns" ]; then
-		# 显式列出空白字符，兼容未启用字符类支持的 BusyBox tr。
+		# Explicitly list whitespace characters, compatible with characters without character class support enabled BusyBox tr。
 		SMARTDNS_DIRECT_DNS=$(config_n_get @global[0] smartdns_direct_dns | tr -s ' \t\r\n\v\f' '|' | sed 's/^|//;s/|$//')
 		[ "$SMARTDNS_DIRECT_DNS" = "nil" ] && SMARTDNS_DIRECT_DNS=
 		if [ -z "$SMARTDNS_DIRECT_DNS" ]; then

@@ -258,7 +258,7 @@ function UrlDecode(szText)
 	end) or nil
 end
 
--- 计算文件 MD5
+-- calculation file MD5
 function md5_file(path)
 	if type(path) ~= "string" then return "" end
 	local quoted = "'" .. path:gsub("'", "'\\''") .. "'"
@@ -267,7 +267,7 @@ function md5_file(path)
 	return out:sub(1, 32)
 end
 
--- 计算字符串 MD5
+-- Count string MD5
 function md5_string(str)
 	if type(str) ~= "string" then return "" end
 	local path = trim(sys.exec("mktemp /tmp/md5.XXXXXX") or "")
@@ -277,7 +277,7 @@ function md5_string(str)
 	return md5
 end
 
--- 校验文件 SHA256
+-- Check file SHA256
 function verify_sha256(file, digest)
 	if type(digest) ~= "string" then return false end
 	local expected = digest:match("^sha256:(%x+)$")
@@ -287,7 +287,7 @@ function verify_sha256(file, digest)
 	return code == 0 and actual ~= nil and actual:lower() == expected:lower()
 end
 
---提取URL中的域名和端口(no ip)
+--ExtractURLDomain name and port in(no ip)
 function get_domain_port_from_url(url)
 	local scheme, domain, port = string.match(url, "^(https?)://([%w%.%-]+):?(%d*)")
 	if not domain then
@@ -341,7 +341,7 @@ function curl_base(url, file, args, gid)
 end
 
 function curl_proxy(url, file, args)
-	--使用代理
+	--Use a proxy
 	local socks_server = get_cache_var("GLOBAL_SOCKS_server")
 	if socks_server and socks_server ~= "" then
 		if not args then args = {} end
@@ -405,16 +405,16 @@ function trim(s)
 	return s:sub(i, j)
 end
 
--- 分割字符串
+-- split string
 function split(full, sep)
 	if full then
-		full = full:gsub("%z", "") -- 这里不是很清楚 有时候结尾带个\0
+		full = full:gsub("%z", "") -- Not very clear here Sometimes it ends with\0
 		local off, result = 1, {}
 		while true do
 			local nStart, nEnd = full:find(sep, off)
 			if not nEnd then
 				local res = string.sub(full, off, string.len(full))
-				if #res > 0 then -- 过滤掉 \0
+				if #res > 0 then -- filter out \0
 					table.insert(result, res)
 				end
 				break
@@ -560,10 +560,10 @@ end
 
 function is_local_ip(ip)
 	ip = trim(ip):lower()
-	ip = ip:gsub("^[%w%d]+://", "")   -- 去掉协议头
-		:gsub("/.*$", "")          -- 去掉路径
-		:gsub("^%[", ""):gsub("%]$", "") -- 去掉IPv6方括号
-		:gsub(":%d+$", "")         -- 去掉端口
+	ip = ip:gsub("^[%w%d]+://", "")   -- Remove the protocol header
+		:gsub("/.*$", "")          -- remove path
+		:gsub("^%[", ""):gsub("%]$", "") -- removeIPv6square brackets
+		:gsub(":%d+$", "")         -- remove port
 	return ip:match("^127%.") or ip:match("^10%.") or
 		ip:match("^172%.1[6-9]%.") or ip:match("^172%.2[0-9]%.") or
 		ip:match("^172%.3[0-1]%.") or ip:match("^192%.168%.") or
@@ -1726,7 +1726,7 @@ function set_default_cbi()
 		local default_init = Table.__init__
 		function Table.__init__(self, form, ...)
 			default_init(self, form, ...)
-			-- Table 的 map 是独立数据源，需要从所属表单传递 API
+			-- Table of map It is an independent data source and needs to be passed from the form it belongs to. API
 			self.map.api = form.api
 		end
 	end
@@ -1904,35 +1904,35 @@ end
 function get_std_domain(domain)
 	domain = trim(domain)
 	if domain == "" then return "" end
-	-- 含 # → ""
+	-- Contains # → ""
 	for i = 1, #domain do
 		if domain:byte(i) == 35 then return "" end -- '#'
 	end
 	local len = #domain
 	local si, ei = 1, len
-	-- 去前缀 '.'
+	-- remove prefix '.'
 	while si <= len and domain:byte(si) == 46 do si = si + 1 end
-	-- 去后缀 '.'
+	-- remove suffix '.'
 	while ei >= si and domain:byte(ei) == 46 do ei = ei - 1 end
 	if si > ei then return "" end
 	domain = domain:sub(si, ei)
 	len = #domain
-	-- 是否有 '*'
+	-- Is there '*'
 	local star = false
 	for i = 1, len do
 		if domain:byte(i) == 42 then star = true break end
 	end
 	if not star then return domain end
-	-- 切割 label
+	-- cutting label
 	local parts, pstart = {}, 1
 	for i = 1, len + 1 do
-		local b = (i <= len) and domain:byte(i) or 46 -- '.' 作为结束
+		local b = (i <= len) and domain:byte(i) or 46 -- '.' as an end
 		if b == 46 then
 			parts[#parts + 1] = domain:sub(pstart, i - 1)
 			pstart = i + 1
 		end
 	end
-	-- 从右向左找含 '*' ,并删除包含 '*' 的部分及其左边部分
+	-- Find Han from right to left '*' ,and remove the containing '*' part and its left part
 	for i = #parts, 1, -1 do
 		local s = parts[i]
 		local has = false
@@ -2216,7 +2216,7 @@ function parse_realm_uri(uri)
 		port = port,
 		realm_id = realm_id
 	}
-	-- 解析 query 中的 stun=
+	-- parse query in stun=
 	local stun_servers
 	for v in (query or ""):gmatch("[Ss][Tt][Uu][Nn]=([^&]+)") do
 		stun_servers = stun_servers or {}

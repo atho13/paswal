@@ -77,7 +77,7 @@ local function merge_array(array1, array2)
 	end
 end
 
-local function insert_array_before(array1, array2, target) --将array2插入到array1的target前面，target不存在则追加
+local function insert_array_before(array1, array2, target) --willarray2Insert intoarray1oftargetin front,targetAppend if it does not exist
 	for i, line in ipairs(array1) do
 		if line == target then
 			for j = #array2, 1, -1 do
@@ -89,7 +89,7 @@ local function insert_array_before(array1, array2, target) --将array2插入到a
 	merge_array(array1, array2)
 end
 
-local function insert_array_after(array1, array2, target) --将array2插入到array1的target后面，target不存在则追加
+local function insert_array_after(array1, array2, target) --willarray2Insert intoarray1oftargetbehind,targetAppend if it does not exist
 	for i, line in ipairs(array1) do
 		if line == target then
 			for j = 1, #array2 do
@@ -131,7 +131,7 @@ if data_dir ~= SMARTDNS_DATA_PATH then
 	sys.call("mkdir -p " .. api.util.shellquote(data_dir))
 end
 
--- 统一生成直连、远程上游，协议和默认端口由 SmartDNS 根据 URL 识别。
+-- Unifiedly generate direct connection and remote upstream, the protocol and default port are SmartDNS According to URL Identify.
 local function make_server_param(endpoint)
 	local dns = api.split(api.trim(endpoint), ",")
 	local address = api.trim(dns[1] or "")
@@ -148,7 +148,7 @@ local function make_server_param(endpoint)
 	end
 	local server_param = "server " .. (protocol and (protocol .. "://") or "") .. address
 	if dns[2] and dns[2] ~= "" then
-		-- 保留 URL 中的域名，固定连接 IP 交给 SmartDNS 处理，避免手动替换影响 SNI 和 HTTP Host。
+		-- Reserve URL Domain name in , fixed connection IP hand over SmartDNS processing to avoid the impact of manual replacement SNI and HTTP Host。
 		server_param = server_param .. " -host-ip " .. api.trim(dns[2]):gsub("^%[(.*)%]$", "%1")
 	end
 	return server_param
@@ -158,20 +158,20 @@ local DIRECT_SERVERS = {}
 for endpoint in string.gmatch(DIRECT_DNS or "", "[^|]+") do
 	local server_param = make_server_param(endpoint)
 	if server_param then
-		-- 复用 PassWall 的直连标记，使所有协议及动态域名上游绕过本机透明代理。
+		-- Reuse PassWall The direct connection flag allows all protocols and dynamic domain names upstream to bypass the local transparent proxy.
 		table.insert(DIRECT_SERVERS, server_param .. " -set-mark 255")
 	end
 end
 if #DIRECT_SERVERS == 0 then
-	log("  * 注意：SmartDNS 没有可用的直连 DNS 服务器，DNS 将无法正常工作！！！")
+	log("  * Note:SmartDNS No direct connection available DNS server,DNS will not work properly! ! !")
 	os.exit(1)
 end
 
 local AUTO_GROUP = "auto"
 local auto_config_lines = {}
--- 直连规则显式覆盖远程兜底的缓存、IPv6、测速和双栈优选设置。
+-- Direct connection rules explicitly override the remote cache,IPv6, speed test and dual stack preferences.
 local DIRECT_RULE_OPTIONS = " -enable-cache -address -6 -speed-check-mode ping,tcp:80,tcp:443 -response-mode first-ping -d yes"
---设置默认 DNS 分组(兜底组)，全局代理模式仍使用远程组。
+--Set default DNS Group(pocket group), global proxy mode still uses remote groups.
 local DEFAULT_DNS_GROUP = (USE_DEFAULT_DNS == "direct" and "direct") or (USE_DEFAULT_DNS == "remote" and "proxy") or (USE_DEFAULT_DNS == "auto" and AUTO_GROUP)
 local only_global = (DEFAULT_PROXY_MODE == "proxy" and CHN_LIST == "0" and USE_GFW_LIST == "0") and 1
 if only_global == 1 then
@@ -180,7 +180,7 @@ end
 local AUTO_DIRECT_PORT = 0
 if DEFAULT_DNS_GROUP == AUTO_GROUP then
 	AUTO_DIRECT_PORT = api.get_new_port(15350)
-	-- 避开同一进程尚未启动的主监听和直连监听端口。
+	-- Avoid the main listening and direct listening ports that have not been started by the same process.
 	for _ = 1, 2 do
 		if not AUTO_DIRECT_PORT or (AUTO_DIRECT_PORT ~= tonumber(LISTEN_PORT) and AUTO_DIRECT_PORT ~= LOCAL_PORT) then break end
 		AUTO_DIRECT_PORT = api.get_new_port(AUTO_DIRECT_PORT + 1)
@@ -244,18 +244,18 @@ for _, server_param in ipairs(DIRECT_SERVERS) do
 	table.insert(config_lines, server_param .. " -group direct -exclude-default-group")
 end
 if DEFAULT_DNS_GROUP == AUTO_GROUP then
-	-- 自动组先通过独立入口去除 CNAME，再按原逻辑筛选 IP。
+	-- Automatic groups are first removed through independent entrances CNAME, and then filter according to the original logic IP。
 	table.insert(auto_config_lines, "server 127.0.0.1:" .. AUTO_DIRECT_PORT .. " -group " .. AUTO_GROUP .. " -exclude-default-group -whitelist-ip")
 	table.insert(auto_config_lines, "group-begin auto-direct -inherit none")
 	merge_array(auto_config_lines, DIRECT_SERVERS)
 	merge_array(auto_config_lines, {"force-no-CNAME yes", "group-end"})
 end
 
--- 由下方 DNS_MODE 分支调用，服务器参数来自 PassWall 的 REMOTE_DNS 或 TUN_DNS。
+-- from below DNS_MODE Branch call, server parameters come from PassWall of REMOTE_DNS or TUN_DNS。
 local function add_remote_server(server_param)
 	table.insert(config_lines, server_param .. " -group proxy -exclude-default-group")
 	if DEFAULT_DNS_GROUP == AUTO_GROUP then
-		-- 远程副本作为自动组的后备服务器，保留代理、ECS 和传输协议参数。
+		-- The remote copy serves as a backup server for the automatic group, retaining agents,ECS and transport protocol parameters.
 		local auto_param = server_param .. " -group " .. AUTO_GROUP .. " -exclude-default-group -fallback"
 		if NO_PROXY_IPV6 == "1" then auto_param = auto_param .. " -blacklist-ip" end
 		table.insert(auto_config_lines, auto_param)
@@ -277,11 +277,11 @@ if DNS_MODE == "socks" then
 	end
 else
 	add_remote_server("server " .. TUN_DNS:gsub("#", ":"))
-	log("  - " .. DNS_MODE:gsub("^%l",string.upper) .. " " .. TUN_DNS .. " -> 分组(proxy)")
+	log("  - " .. DNS_MODE:gsub("^%l",string.upper) .. " " .. TUN_DNS .. " -> Group(proxy)")
 end
 
 if DEFAULT_DNS_GROUP == AUTO_GROUP then
-	-- 仅自动组的服务器启用 IP 过滤，普通直连和代理组保持各自行为。
+	-- Enabled only for servers in the automatic group IP Filtering, normal direct connections and proxy groups maintain their respective behaviors.
 	if NO_PROXY_IPV6 == "1" then
 		table.insert(auto_config_lines, "ip-rules ::/0 -blacklist-ip")
 	end
@@ -292,12 +292,12 @@ if DEFAULT_DNS_GROUP == AUTO_GROUP then
 			table.insert(auto_config_lines, string.format("ip-set -name %s -file %s", set_name, path))
 			local ip_rules = "ip-rules ip-set:" .. set_name .. " -whitelist-ip"
 			if name == "chnroute6" and NO_PROXY_IPV6 == "1" then
-				-- 最长前缀匹配时，大陆 IPv6 网段也需要黑名单标记才能过滤远程结果。
+				-- When the longest prefix matches, mainland IPv6 Network segments also require blacklist tags to filter remote results.
 				ip_rules = ip_rules .. " -blacklist-ip"
 			end
 			table.insert(auto_config_lines, ip_rules)
 		else
-			log("  * 注意：SmartDNS 自动模式大陆 IP 列表不存在或为空：" .. path)
+			log("  * Note:SmartDNS Auto mode mainland IP List does not exist or is empty:" .. path)
 		end
 	end
 	merge_array(config_lines, auto_config_lines)
@@ -308,7 +308,7 @@ table.insert(config_lines, force_qtype_soa)
 if DEFAULT_DNS_GROUP then
 	local domain_rules_str = "domain-rules /./ -nameserver " .. DEFAULT_DNS_GROUP
 	if DEFAULT_DNS_GROUP == "proxy" then
-		-- 代理仍禁止写入缓存，去掉会被直连继承且无法反向覆盖的过期缓存限制。
+		-- The proxy still disables writing to the cache, removing the expired cache restriction that is inherited by direct connections and cannot be overwritten in reverse.
 		domain_rules_str = domain_rules_str .. " -no-cache -speed-check-mode none -d no"
 		domain_rules_str = domain_rules_str .. " -address " .. ((only_global and IS_SHUNT_NODE) and "-6" or (NO_PROXY_IPV6 == "1" and "#6" or "-6"))
 	end
@@ -318,12 +318,12 @@ end
 local setflag = (NFTFLAG == "1") and "inet#passwall#" or ""
 local set_type = (NFTFLAG == "1") and "-nftset" or "-ipset"
 
---预设排序标签(越往后优先级越高)
+--Default sort labels(The further back, the higher the priority.)
 for i = 1, 10 do
 	table.insert(config_lines, "#--" .. i)
 end
 
---屏蔽列表
+--Block list
 local file_block_host = CACHE_RULES_PATH .. "/block_host"
 if not fs.access(file_block_host .. "_ok") then
 	api.remove(file_block_host .. "*")
@@ -358,10 +358,10 @@ if USE_BLOCK_LIST == "1" and not fs.access(file_block_host) then
 	if USE_GEOVIEW == "1" and geosite_arg ~= "" then
 		local code, out = get_geosite(geosite_arg, file_block_host)
 		if code == 0 then
-			log("  - 解析[屏蔽列表] Geosite 到屏蔽域名表(blocklist)完成")
+			log("  - parse[Block list] Geosite To the blocked domain name table(blocklist)Complete")
 			sys.call("touch " .. file_block_host .. "_geo")
 		else
-			log("  - 解析[屏蔽列表] Geosite 到屏蔽域名表(blocklist)失败！[" .. out .. "]")
+			log("  - parse[Block list] Geosite To the blocked domain name table(blocklist)Failure![" .. out .. "]")
 			success = false
 		end
 	end
@@ -371,7 +371,7 @@ if USE_BLOCK_LIST == "1" and not fs.access(file_block_host) then
 end
 if USE_BLOCK_LIST == "1" and is_file_nonzero(file_block_host) then
 	if block_geosite_flag then
-		log("  - [屏蔽列表] Geosite 使用缓存结果，跳过重复解析")
+		log("  - [Block list] Geosite Use cached results to skip repeated parsing")
 	end
 	local domain_set_name = "psw-block"
 	tmp_lines = {
@@ -381,7 +381,7 @@ if USE_BLOCK_LIST == "1" and is_file_nonzero(file_block_host) then
 	insert_array_after(config_lines, tmp_lines, "#--8")
 end
 
---始终用国内DNS解析节点域名
+--Always use domesticDNSResolve node domain name
 local file_vpslist = TMP_PATH .. "/vpslist"
 if not is_file_nonzero(file_vpslist) then
 	local f_out = io.open(file_vpslist, "w")
@@ -410,15 +410,15 @@ if is_file_nonzero(file_vpslist) then
 		"#6:" .. setflag .. "psw_vps6"
 	}
 	local domain_rules_str = string.format('domain-rules /domain-set:%s/ -nameserver direct', domain_set_name) .. DIRECT_RULE_OPTIONS
-	-- 节点域名最多缓存 30 秒，到期后重新查询，避免继续返回过期的节点 IP。
+	-- Node domain names are cached at most 30 seconds, query again after expiration to avoid continuing to return expired nodes. IP。
 	domain_rules_str = domain_rules_str .. " -rr-ttl-max 30 -no-serve-expired"
 	domain_rules_str = domain_rules_str .. " " .. set_type .. " " .. table.concat(sets, ",")
 	table.insert(tmp_lines, domain_rules_str)
 	insert_array_after(config_lines, tmp_lines, "#--9")
-	log("  - 节点列表中的域名(vpslist)使用分组：direct")
+	log("  - Domain name in node list(vpslist)Use grouping:direct")
 end
 
---直连（白名单）列表
+--Direct connection (whitelist) list
 local file_direct_host = CACHE_RULES_PATH .. "/direct_host"
 if not fs.access(file_direct_host .. "_ok") then
 	api.remove(file_direct_host .. "*")
@@ -453,10 +453,10 @@ if USE_DIRECT_LIST == "1" and not fs.access(file_direct_host) then
 	if USE_GEOVIEW == "1" and geosite_arg ~= "" then
 		local code, out = get_geosite(geosite_arg, file_direct_host)
 		if code == 0 then
-			log("  - 解析[直连列表] Geosite 到域名白名单(whitelist)完成")
+			log("  - parse[Direct connection list] Geosite To the domain name whitelist(whitelist)Complete")
 			sys.call("touch " .. file_direct_host .. "_geo")
 		else
-			log("  - 解析[直连列表] Geosite 到域名白名单(whitelist)失败！[" .. out .. "]")
+			log("  - parse[Direct connection list] Geosite To the domain name whitelist(whitelist)Failure![" .. out .. "]")
 			success = false
 		end
 	end
@@ -466,7 +466,7 @@ if USE_DIRECT_LIST == "1" and not fs.access(file_direct_host) then
 end
 if USE_DIRECT_LIST == "1" and is_file_nonzero(file_direct_host) then
 	if direct_geosite_flag then
-		log("  - [直连列表] Geosite 使用缓存结果，跳过重复解析")
+		log("  - [Direct connection list] Geosite Use cached results to skip repeated parsing")
 	end
 	local domain_set_name = "psw-directlist"
 	tmp_lines = {
@@ -480,10 +480,10 @@ if USE_DIRECT_LIST == "1" and is_file_nonzero(file_direct_host) then
 	domain_rules_str = domain_rules_str .. " " .. set_type .. " " .. table.concat(sets, ",")
 	table.insert(tmp_lines, domain_rules_str)
 	insert_array_after(config_lines, tmp_lines, "#--7")
-	log("  - 域名白名单(whitelist)使用分组：direct")
+	log("  - Domain name whitelist(whitelist)Use grouping:direct")
 end
 
---代理（黑名单）列表
+--Proxy (blacklist) list
 local file_proxy_host = CACHE_RULES_PATH .. "/proxy_host"
 if not fs.access(file_proxy_host .. "_ok") then
 	api.remove(file_proxy_host .. "*")
@@ -518,10 +518,10 @@ if USE_PROXY_LIST == "1" and not fs.access(file_proxy_host) then
 	if USE_GEOVIEW == "1" and geosite_arg ~= "" then
 		local code, out = get_geosite(geosite_arg, file_proxy_host)
 		if code == 0 then
-			log("  - 解析[代理列表] Geosite 到代理域名表(blacklist)完成")
+			log("  - parse[proxy list] Geosite To the proxy domain name table(blacklist)Complete")
 			sys.call("touch " .. file_proxy_host .. "_geo")
 		else
-			log("  - 解析[代理列表] Geosite 到代理域名表(blacklist)失败！[" .. out .. "]")
+			log("  - parse[proxy list] Geosite To the proxy domain name table(blacklist)Failure![" .. out .. "]")
 			success = false
 		end
 	end
@@ -531,7 +531,7 @@ if USE_PROXY_LIST == "1" and not fs.access(file_proxy_host) then
 end
 if USE_PROXY_LIST == "1" and is_file_nonzero(file_proxy_host) then
 	if proxy_geosite_flag then
-		log("  - [代理列表] Geosite 使用缓存结果，跳过重复解析")
+		log("  - [proxy list] Geosite Use cached results to skip repeated parsing")
 	end
 	local domain_set_name = "psw-proxylist"
 	tmp_lines = {
@@ -550,10 +550,10 @@ if USE_PROXY_LIST == "1" and is_file_nonzero(file_proxy_host) then
 	end
 	table.insert(tmp_lines, domain_rules_str)
 	insert_array_after(config_lines, tmp_lines, "#--6")
-	log("  - 代理域名表(blacklist)使用分组：proxy")
+	log("  - Proxy domain name table(blacklist)Use grouping:proxy")
 end
 
---GFW列表
+--GFWlist
 if USE_GFW_LIST == "1" and is_file_nonzero(RULES_PATH .. "/gfwlist") then
 	local domain_set_name = "psw-gfwlist"
 	tmp_lines = {
@@ -572,10 +572,10 @@ if USE_GFW_LIST == "1" and is_file_nonzero(RULES_PATH .. "/gfwlist") then
 	end
 	table.insert(tmp_lines, domain_rules_str)
 	insert_array_after(config_lines, tmp_lines, "#--5")
-	log("  - 防火墙域名表(gfwlist)使用分组：proxy")
+	log("  - Firewall domain name table(gfwlist)Use grouping:proxy")
 end
 
---中国列表
+--China list
 if CHN_LIST ~= "0" and is_file_nonzero(RULES_PATH .. "/chnlist") then
 	local domain_set_name = "psw-chnlist"
 	tmp_lines = {
@@ -591,10 +591,10 @@ if CHN_LIST ~= "0" and is_file_nonzero(RULES_PATH .. "/chnlist") then
 		domain_rules_str = domain_rules_str .. " " .. set_type .. " " .. table.concat(sets, ",")
 		table.insert(tmp_lines, domain_rules_str)
 		insert_array_after(config_lines, tmp_lines, "#--4")
-		log("  - 中国域名表(chnlist)使用分组：direct")
+		log("  - China domain name table(chnlist)Use grouping:direct")
 	end
 
-	--回中国模式
+	--Return to China model
 	if CHN_LIST == "proxy" then
 		local domain_rules_str = string.format('domain-rules /domain-set:%s/ -nameserver proxy', domain_set_name)
 		domain_rules_str = domain_rules_str .. " -no-cache -speed-check-mode none -d no"
@@ -609,11 +609,11 @@ if CHN_LIST ~= "0" and is_file_nonzero(RULES_PATH .. "/chnlist") then
 		end
 		table.insert(tmp_lines, domain_rules_str)
 		insert_array_after(config_lines, tmp_lines, "#--4")
-		log("  - 中国域名表(chnlist)使用分组：proxy")
+		log("  - China domain name table(chnlist)Use grouping:proxy")
 	end
 end
 
---分流规则
+--Diversion rules
 if IS_SHUNT_NODE and not only_global then
 	local direct_domain, lookup_direct_domain = {}, {}
 	local proxy_domain, lookup_proxy_domain = {}, {}
@@ -667,7 +667,7 @@ if IS_SHUNT_NODE and not only_global then
 			SHUNT_LIST = SHUNT_LIST .. domain_list .. (_node_id:sub(1, 1) == "_" and "not-node" or "node")
 
 			if _node_id ~= "_direct" and _node_id ~= "_blackhole" then
-				log(string.format("  - Sing-Box/Xray分流规则(%s)使用分组：proxy", s.remarks))
+				log(string.format("  - Sing-Box/XrayDiversion rules(%s)Use grouping:proxy", s.remarks))
 			end
 		end
 	end)
@@ -723,21 +723,21 @@ if IS_SHUNT_NODE and not only_global then
 			local code, out = get_geosite(arg, dest)
 			if code ~= 0 then
 				ok = false
-				log("  - 解析[分流节点] Geosite 失败！[" .. out .. "]")
+				log("  - parse[Distribution node] Geosite Failure![" .. out .. "]")
 			end
 		end
 		resolve(geosite_direct_arg, shunt_direct_host)
 		resolve(geosite_proxy_arg,  shunt_proxy_host)
 		resolve(geosite_black_arg,  shunt_black_host)
 		if ok then
-			log("  - 解析[分流节点] Geosite 完成")
+			log("  - parse[Distribution node] Geosite Complete")
 		else
 			api.remove(MD5_FILE)
 		end
 	end
 
 	if USE_CACHE and USE_GEOVIEW == "1" and (geosite_direct_arg ~= "" or geosite_proxy_arg ~= "" or geosite_black_arg ~= "") then
-		log("  - [分流节点] Geosite 使用缓存结果，跳过重复解析")
+		log("  - [Distribution node] Geosite Use cached results to skip repeated parsing")
 	end
 
 	if is_file_nonzero(shunt_direct_host) then
@@ -802,11 +802,11 @@ if #config_lines > 0 then
 end
 
 if DEFAULT_DNS_GROUP then
-	log(string.format("  - 默认 DNS 分组：%s", DEFAULT_DNS_GROUP == AUTO_GROUP and "自动" or DEFAULT_DNS_GROUP))
+	log(string.format("  - Default DNS Grouping:%s", DEFAULT_DNS_GROUP == AUTO_GROUP and "automatic" or DEFAULT_DNS_GROUP))
 end
 
 if DNS_REDIRECT then
-	log("  - DNS 重定向直接使用 SmartDNS，DHCP 租约由 SmartDNS 自动加载。")
+	log("  - DNS Use redirection directly SmartDNS，DHCP The lease consists of SmartDNS Load automatically.")
 else
-	log("  - SmartDNS已作为Dnsmasq上游，如果你自行配置了错误的DNS流程，将会导致域名(直连/代理)分流失效！！！")
+	log("  - SmartDNSAlready acted asDnsmasqUpstream, if you configure the wrong one yourselfDNSprocess that will result in domain name(direct connection/agent)Diversion failed! ! !")
 end

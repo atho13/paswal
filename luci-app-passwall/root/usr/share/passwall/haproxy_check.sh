@@ -9,7 +9,7 @@ server_address=$3
 server_port=$4
 
 busybox pgrep -af "${CONFIG}/" | grep -E 'app\.sh.*(start|stop)|nftables\.sh|iptables\.sh|subscribe\.lua' >/dev/null && {
-	# 特定任务执行中不检测
+	# Not detected during specific task execution
 	exit 0
 }
 
@@ -21,7 +21,7 @@ case "$server_address" in
 	*:*) server_address="[$server_address]" ;;
 esac
 
-# 每轮只探测一次，连续成功/失败由 HAProxy 的 rise/fall 判定。
+# Only detect once per round, continuous success/failed by HAProxy of rise/fall Judgment.
 status=$(/usr/bin/curl -q -I -o /dev/null -sk -A 'Mozilla/5.0' --noproxy "" -x "socks5h://${server_address}:${server_port}" --connect-timeout 3 --max-time 6 -w "%{http_code}" "$probeUrl") || exit 1
 
 case "$status" in

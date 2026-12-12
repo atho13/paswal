@@ -28,8 +28,8 @@ local bind_local = api.uci_get_c("@global_haproxy[0]", "bind_local") or "0"
 local bind_address = "0.0.0.0"
 if bind_local == "1" then bind_address = "127.0.0.1" end
 
-log("HAPROXY 负载均衡：")
-log(string.format("  * 控制台端口：%s", console_port))
+log("HAPROXY Load balancing:")
+log(string.format("  * Console port:%s", console_port))
 fs.mkdir(haproxy_path)
 local haproxy_file = haproxy_path .. "/" .. haproxy_conf
 
@@ -148,14 +148,14 @@ api.uci_foreach_c("haproxy_config", function(t)
 			t.server_port = server_port
 			table.insert(listens[listen_port], t)
 		else
-			log("  - 丢弃1个明显无效的节点")
+			log("  - discard1obviously invalid node")
 		end
 	end
 end)
 
 local inter = tonumber(health_check_inter:match("^%d+")) or 60
 inter = math.max(inter, 20)
--- 限制过渡状态的确认间隔，避免正常检测间隔较长时摘除或恢复过慢。
+-- Limit the confirmation interval of the transition state to avoid removal or slow recovery when the normal detection interval is long.
 local fastinter = math.max(10, math.min(15, math.floor(inter / 2)))
 local downinter = math.ceil(inter * 1.5)
 local inter_arg = string.format("inter %ds fastinter %ds downinter %ds", inter, fastinter, downinter)
@@ -178,7 +178,7 @@ local check_counts = {}
 if health_check_type == "script_logic" then
 	for _, port in ipairs(sortTable) do
 		for _, o in ipairs(listens[port]) do
-			-- 域名可能解析到不同 IP，仅对相同的实际代理端点共享检测。
+			-- Domain names may resolve to different IP, detections are only shared for identical actual proxy endpoints.
 			if api.is_ip(o.server_address) then
 				local endpoint = server_endpoint(o)
 				check_counts[endpoint] = (check_counts[endpoint] or 0) + 1
@@ -190,7 +190,7 @@ local shared_checks = {}
 local shared_check_names = {}
 
 for i, port in ipairs(sortTable) do
-	log("  +  入口 %s:%s" % {bind_address, port})
+	log("  +  entrance %s:%s" % {bind_address, port})
 
 	f_out:write("\n" .. string.format([[
 listen %s
@@ -209,7 +209,7 @@ listen %s
 	local count_M, count_B = 1, 1
 	for i, o in ipairs(listens[port]) do
 		local remark = (o.server_remark or ""):gsub("[%[%]]", "")
-		-- 防止重名导致无法运行
+		-- Prevent duplicate names from causing inability to run
 		if tostring(o.backup) ~= "1" then
 			remark = "M" .. count_M .. "-" .. remark
 			count_M = count_M + 1
@@ -246,11 +246,11 @@ listen %s
 			sys.call(string.format(". /usr/share/%s/utils.sh ; add_ip2route %s %s", appname, o.origin_address, o.export))
 		end
 
-		log(string.format("  | - 出口节点：%s:%s，权重：%s", o.origin_address, o.origin_port, o.lbweight))
+		log(string.format("  | - Exit node:%s:%s, weight:%s", o.origin_address, o.origin_port, o.lbweight))
 	end
 end
 
--- 独立检测 backend，避免入口服务器的手动维护状态传播到其他入口。
+-- Independent testing backend, to avoid the manual maintenance status of the portal server from being propagated to other portals.
 if #shared_checks > 0 then
 	f_out:write(string.format([[
 
@@ -264,7 +264,7 @@ backend %s_health_checks
 	end
 end
 
---控制台配置
+--Console configuration
 local console_user = api.uci_get_c("@global_haproxy[0]", "console_user")
 local console_password = api.uci_get_c("@global_haproxy[0]", "console_password")
 local str = [[
@@ -280,7 +280,7 @@ f_out:write("\n" .. string.format(str, console_port, (console_user and console_u
 
 f_out:close()
 
---passwall内置健康检查URL
+--passwallBuilt-in health checksURL
 if health_check_type == "script_logic" then
 	local probeUrl = api.trim(api.uci_get_c("@global_haproxy[0]", "health_probe_url") or "")
 	if probeUrl == "" then probeUrl = "https://www.google.com/generate_204" end

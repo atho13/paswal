@@ -71,7 +71,7 @@ local has_old_geosite = fs.access("/tmp/bak_v2ray/geosite.dat")
 			flags.forEach(flag => {
 				const orig = Array.from(document.querySelectorAll(`input[name$=".${flag}"]`)).find(i => i.type === 'checkbox');
 				if (!orig) { allBound = false; return; }
-				// 隐藏最外层 div
+				// Hide outermost layer div
 				const wrapper = orig.closest('.cbi-value');
 				if (wrapper && wrapper.style.display !== 'none') {
 					wrapper.style.display = 'none';
@@ -79,7 +79,7 @@ local has_old_geosite = fs.access("/tmp/bak_v2ray/geosite.dat")
 				const custom = document.querySelector(`.cbi-input-checkbox[name="${flag.replace('_update','')}"]`);
 				if (!custom) { allBound = false; return; }
 				custom.checked = orig.checked;
-				// 自定义选择框与原生Flag双向绑定
+				// Custom selection box vs. nativeFlagTwo-way binding
 				if (!custom._binded) {
 					custom._binded = true;
 					orig.addEventListener('change', () => {

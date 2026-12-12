@@ -24,7 +24,7 @@ local ssrust_encrypt_method_list = {
 	"2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305"
 }
 
-o = s:option(ListValue, "del_protocol") --始终隐藏，用于删除 protocol
+o = s:option(ListValue, "del_protocol") --Always hidden for deletion protocol
 o:depends({ __hide = "1" })
 o.rewrite_option = "protocol"
 

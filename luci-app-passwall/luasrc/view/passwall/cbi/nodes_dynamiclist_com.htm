@@ -8,7 +8,7 @@
 %>
 <script src="<%=resource%>/view/passwall/Sortable.min.js"></script>
 <style>
-/* 主下拉按钮的下箭头 */
+/* Down arrow for main dropdown button */
 .dl-arrow-down {
 	width: 0;
 	height: 0;
@@ -19,7 +19,7 @@
 	display: inline-block;
 	vertical-align: middle;
 }
-/* 组标题的右箭头（折叠） */
+/* Right arrow for group title (collapse) */
 .dl-arrow-right {
 	width: 0;
 	height: 0;
@@ -29,7 +29,7 @@
 	display: inline-block;
 	vertical-align: middle;
 }
-/* 组标题的下箭头（展开） */
+/* Down arrow for group title (expand) */
 .dl-arrow-down-small {
 	width: 0;
 	height: 0;
@@ -39,7 +39,7 @@
 	display: inline-block;
 	vertical-align: middle;
 }
-/* 基础列表项样式 */
+/* Basic list item styles */
 .cbi-dynamiclist-panel li[data-key] {
 	padding: 6px;
 	border-radius: 4px;
@@ -49,7 +49,7 @@
 	text-overflow: ellipsis;
 	transition: background-color 0.15s ease;
 }
-/* 鼠标悬停效果 - 使用透明度避免覆盖问题 */
+/* mouseover effect - Use transparency to avoid overlay issues */
 .cbi-dynamiclist-panel li[data-key]:hover {
 	background-color: rgba(0, 123, 255, 0.1);
 }
@@ -79,7 +79,7 @@
 	justify-content: space-between;
 	box-sizing: border-box;
 }
-/* 使用控件自带箭头，清除主题背景箭头 */
+/* Use the built-in arrows of the control to clear the theme background arrows */
 .dl-dropdown-display.cbi-input-select {
 	background-image: none !important;
 }
@@ -140,7 +140,7 @@
 	flex-direction: column;
 	gap: 5px;
 }
-/* 选择框与已选列表之间保持相同的行间距 */
+/* Maintain the same line spacing between the selection box and the selected list */
 .dl-selected-list:not(:empty) {
 	margin-bottom: 5px;
 }
@@ -312,7 +312,7 @@
 			const panelRadius = styleSelect.borderRadius;
 			const optionColor = colors.backgroundColor;
 			const titleColor = dl_getColorSchema(optionColor) === "light" ? dl_darker(optionColor, 30) : dl_lighter(optionColor, 30)
-			// 自带箭头已占据布局空间，右内边距使用主题的左内边距
+			// The built-in arrow already occupies the layout space, and the right padding uses the theme’s left padding.
 			const selectStyleCSS = [`#${CSS.escape(cbid + ".display")}, .dl-selected-item {`, dl_style2Css(styleSelect, styleNames), dl_style2Css(styleSelect, ["backgroundColor"]), `padding-right: ${styleSelect.paddingLeft} !important;`, "}"]
 			const optionStyleCSS = [`#${CSS.escape(cbid + ".panel")}  {`, dl_style2Css(styleOption, styleNames), `background-color: ${optionColor};`, `color: ${colors.color};`, `border-radius: ${panelRadius};`, "}"]
 			const titleStyleCSS = [`#${CSS.escape(cbid + ".panel")} .dl-group-title  {`, `background-color: ${titleColor} !important;`, `color: ${colors.color};`, "}"]
@@ -327,7 +327,7 @@
 			.replace(/[\x00-\x1F\x7F]/g, "");
 	}
 
-	// 更新组内选中计数
+	// Update selected count within group
 	function dl_updateGroupCounts(cbid, listContainer, searchInput) {
 		const groups = listContainer.querySelectorAll(".dl-group");
 		const isSearching = searchInput.value.trim() !== "";
@@ -337,7 +337,7 @@
 			const span = document.getElementById("group-count-" + cbid + "-" + gname);
 			if (!span) return;
 			if (isSearching) {
-				// 搜索状态：显示匹配数量
+				// Search status: Shows the number of matches
 				let matchCount = 0;
 				items.forEach(li => {
 					if (li.style.display !== "none") matchCount++;
@@ -351,7 +351,7 @@
 					span.style.fontWeight = "normal";
 				}
 			} else {
-				// 默认状态
+				// Default state
 				span.textContent = "(" + items.length + ")";
 				span.style.color = "";
 				span.style.fontWeight = "normal";
@@ -359,7 +359,7 @@
 		});
 	}
 
-	//搜索过滤器：按 name 或 label 做模糊匹配，搜索时自动展开所有组并隐藏不匹配条目
+	//Search filter: Press name or label Do fuzzy matching, automatically expand all groups and hide unmatched entries when searching
 	function dl_filterList(keyword, cbid, listContainer, searchInput) {
 		keyword = (keyword || "").toLowerCase().trim();
 		const topItems = listContainer.querySelectorAll("ul li[data-key]");
@@ -399,7 +399,7 @@
 		dl_updateGroupCounts(cbid, listContainer, searchInput);
 	}
 
-	// 切换单个组（点击组标题）
+	// Toggle individual groups (click on the group title)
 	function dl_toggleGroup(listContainer, cbid, g) {
 		g = dl_idSafe(g);
 		const group = listContainer.querySelector(".dl-group[data-group='" + g + "']");
@@ -433,7 +433,7 @@
 		}
 	}
 
-	// 计算panel位置
+	// Calculatepanellocation
 	function dl_repositionPanel(panel, display) {
 		if (!panel || panel.style.display === "none") return;
 		const rect = display.getBoundingClientRect();
@@ -473,7 +473,7 @@
 		panel.style.visibility = "";
 	}
 
-	// 打开/关闭面板
+	// open/Close panel
 	function dl_openPanel(cbid, display, panel, listContainer, searchInput) {
 		if (!panel._moved) {
 			document.body.appendChild(panel);
@@ -481,7 +481,7 @@
 		}
 		panel.style.display = "block";
 		dl_repositionPanel(panel, display);
-		// 失焦监听
+		// Out of focus monitoring
 		const handler = function(e){
 			const target = e.target;
 			if (panel.style.display !== "none") {
@@ -492,7 +492,7 @@
 		}
 		panel._docClickHandler = handler;
 		document.addEventListener("click", handler);
-		// 滚动 / resize 自动 reposition
+		// scroll / resize automatic reposition
 		let ticking = false;
 		const repositionHandler = function () {
 			if (ticking) return;
@@ -557,7 +557,7 @@
 		});
 	}
 
-	// 动态生成下拉框
+	// Dynamically generate drop-down boxes
 	window.dl_dropdown_rendered = {};
 	function dl_escape_html(s) {
 		return s.replace(/[&<>"']/g, c => ({
@@ -573,7 +573,7 @@
 
 		let html = "";
 
-		// 无组项
+		// No group items
 		if (data.ungrouped && data.ungrouped.length > 0) {
 			html += `<ul style="list-style:none;padding:0;margin:0 0 8px 0;">`;
 
@@ -591,7 +591,7 @@
 			html += `</ul>`;
 		}
 
-		// 分组项
+		// grouping items
 		data.group_order.forEach(gname => {
 			const items = data.groups[gname];
 
@@ -629,20 +629,20 @@
 
 		dl_adaptiveStyle(cbid);
 
-		// 点击项（无组与组内项都使用 li[data-key]）
+		// Click items (used for both no group and group items) li[data-key]）
 		listContainer.addEventListener("click", function(e){
 			let li = e.target;
 			while(li && li !== listContainer && !li.hasAttribute('data-key')) li = li.parentNode;
 			if(!li || li === listContainer) return;
 			const key = li.getAttribute('data-key') || "";
 			const text = li.querySelector(".dl-item-label")?.textContent || li.textContent || key;
-			//改值
+			//Change value
 			dl_add_item(cbid, key, text);
 			labelSpan.innerText = "<%=translate("-- Please choose --")%>";
 			dl_closePanel(cbid,panel,listContainer,searchInput);
 		});
 
-		// 搜索功能
+		// Search function
 		searchInput.addEventListener("input", function() {
 			dl_filterList(this.value, cbid, listContainer, searchInput);
 			dl_repositionPanel(panel, display);
@@ -655,7 +655,7 @@
 			searchInput.blur();
 		});
 
-		// 切换组
+		// switch group
 		listContainer.querySelectorAll(".dl-group-title").forEach(title => {
 			title.addEventListener("click", function() {
 				const g = this.closest(".dl-group")?.getAttribute("data-group");
@@ -666,7 +666,7 @@
 			});
 		});
 
-		// 防止 panel 惯性滚动穿透
+		// prevent panel Inertial rolling penetration
 		panel.addEventListener('wheel', function (e) {
 			const deltaY = e.deltaY;
 			const scrollTop = panel.scrollTop;

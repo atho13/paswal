@@ -75,7 +75,7 @@ function restart(var)
 	local LOG = var["-LOG"]
 	sys.call("/etc/init.d/dnsmasq restart >/dev/null 2>&1")
 	if LOG == "1" then
-		api.log("重启 dnsmasq 服务")
+		api.log("Restart dnsmasq service")
 	end
 end
 
@@ -101,12 +101,12 @@ function logic_restart(var)
 	if DEFAULT_DNS then
 		restore_servers()
 	end
-	-- 把失败交给启动流程，让它通过停服恢复系统 DNS。
+	-- Handle the failure to the startup process and let it recover the system by stopping the service DNS。
 	if status ~= 0 then
 		os.exit(1)
 	end
 	if LOG == "1" then
-		api.log("重启 dnsmasq 服务")
+		api.log("Restart dnsmasq service")
 	end
 end
 
@@ -372,7 +372,7 @@ function add_rule(var)
 
 	local only_global
 	if DEFAULT_PROXY_MODE == "proxy" and CHN_LIST == "0" and USE_GFW_LIST == "0" then
-		--没有启用中国列表和GFW列表时
+		--China list is not enabled andGFWlist
 		dnsmasq_default_dns = TUN_DNS
 		only_global = 1
 	end
@@ -404,7 +404,7 @@ function add_rule(var)
 		fs.mkdir(CACHE_DNS_PATH)
 		local GEO_SUCCESS = true
 
-		--屏蔽列表
+		--Block list
 		if USE_CHINADNS_NG == "0" and USE_BLOCK_LIST == "1" then
 			local geosite_arg = ""
 			local f = io.open("/etc/passwall/rules/block_host")
@@ -427,9 +427,9 @@ function add_rule(var)
 					set_domain_address(line, "")
 				end)
 				if code == 0 then
-					log("  - 解析[屏蔽列表] Geosite 到屏蔽域名表(blocklist)完成")
+					log("  - parse[Block list] Geosite To the blocked domain name table(blocklist)Complete")
 				else
-					log("  - 解析[屏蔽列表] Geosite 到屏蔽域名表(blocklist)失败！[" .. out .. "]")
+					log("  - parse[Block list] Geosite To the blocked domain name table(blocklist)Failure![" .. out .. "]")
 					GEO_SUCCESS = false
 				end
 			end
@@ -438,7 +438,7 @@ function add_rule(var)
 		local fwd_dns
 		local no_ipv6
 
-		--始终用国内DNS解析节点域名
+		--Always use domesticDNSResolve node domain name
 		if true then
 			fwd_dns = LOCAL_DNS
 			if USE_CHINADNS_NG == "1" then
@@ -460,11 +460,11 @@ function add_rule(var)
 					process_address(t.address)
 					process_address(t.download_address)
 				end)
-				log(string.format("  - 节点列表中的域名(vpslist)：%s", fwd_dns or "默认"))
+				log(string.format("  - Domain name in node list(vpslist)：%s", fwd_dns or "Default"))
 			end
 		end
 
-		--直连（白名单）列表
+		--Direct connection (whitelist) list
 		if USE_DIRECT_LIST == "1" then
 			fwd_dns = LOCAL_DNS
 			if USE_CHINADNS_NG == "1" then
@@ -475,7 +475,7 @@ function add_rule(var)
 					setflag_4 .. "psw_white",
 					setflag_6 .. "psw_white6"
 				}
-				--始终用国内DNS解析直连（白名单）列表
+				--Always use domesticDNSParse direct connection (whitelist) list
 				local geosite_arg = ""
 				local f = io.open("/etc/passwall/rules/direct_host")
 				if f then
@@ -493,7 +493,7 @@ function add_rule(var)
 						end
 					end
 					f:close()
-					log(string.format("  - 域名白名单(whitelist)：%s", fwd_dns or "默认"))
+					log(string.format("  - Domain name whitelist(whitelist)：%s", fwd_dns or "Default"))
 				end
 				if USE_GEOVIEW == "1" and geosite_arg ~= "" then
 					local code, out = foreach_geosite(geosite_arg, function(line)
@@ -502,16 +502,16 @@ function add_rule(var)
 						set_domain_ipset(line, table.concat(sets, ","))
 					end)
 					if code == 0 then
-						log("  - 解析[直连列表] Geosite 到域名白名单(whitelist)完成")
+						log("  - parse[Direct connection list] Geosite To the domain name whitelist(whitelist)Complete")
 					else
-						log("  - 解析[直连列表] Geosite 到域名白名单(whitelist)失败！[" .. out .. "]")
+						log("  - parse[Direct connection list] Geosite To the domain name whitelist(whitelist)Failure![" .. out .. "]")
 						GEO_SUCCESS = false
 					end
 				end
 			end
 		end
 
-		--代理（黑名单）列表
+		--Proxy (blacklist) list
 		if USE_PROXY_LIST == "1" then
 			fwd_dns = TUN_DNS
 			if USE_CHINADNS_NG == "1" then
@@ -530,7 +530,7 @@ function add_rule(var)
 				if NO_PROXY_IPV6 ~= "1" then
 					table.insert(sets, setflag_6 .. set6_name)
 				end
-				--始终使用远程DNS解析代理（黑名单）列表
+				--Always use remoteDNSParse proxy (blacklist) list
 				local geosite_arg = ""
 				local f = io.open("/etc/passwall/rules/proxy_host")
 				if f then
@@ -551,7 +551,7 @@ function add_rule(var)
 						end
 					end
 					f:close()
-					log(string.format("  - 代理域名表(blacklist)：%s", fwd_dns or "默认"))
+					log(string.format("  - Proxy domain name table(blacklist)：%s", fwd_dns or "Default"))
 				end
 				if USE_GEOVIEW == "1" and geosite_arg ~= "" then
 					local code, out = foreach_geosite(geosite_arg, function(line)
@@ -563,16 +563,16 @@ function add_rule(var)
 						set_domain_ipset(line, table.concat(sets, ","))
 					end)
 					if code == 0 then
-						log("  - 解析[代理列表] Geosite 到代理域名表(blacklist)完成")
+						log("  - parse[proxy list] Geosite To the proxy domain name table(blacklist)Complete")
 					else
-						log("  - 解析[代理列表] Geosite 到代理域名表(blacklist)失败！[" .. out .. "]")
+						log("  - parse[proxy list] Geosite To the proxy domain name table(blacklist)Failure![" .. out .. "]")
 						GEO_SUCCESS = false
 					end
 				end
 			end
 		end
 
-		--GFW列表
+		--GFWlist
 		if USE_GFW_LIST == "1" then
 			fwd_dns = TUN_DNS
 			if USE_CHINADNS_NG == "1" then
@@ -607,12 +607,12 @@ function add_rule(var)
 						end
 					end
 					f:close()
-					log(string.format("  - 防火墙域名表(gfwlist)：%s", fwd_dns or "默认"))
+					log(string.format("  - Firewall domain name table(gfwlist)：%s", fwd_dns or "Default"))
 				end
 			end
 		end
 
-		--中国列表
+		--China list
 		if CHN_LIST ~= "0" then
 			fwd_dns = nil
 			if CHN_LIST == "direct" then
@@ -652,12 +652,12 @@ function add_rule(var)
 						end
 					end
 					f:close()
-					log(string.format("  - 中国域名表(chnlist)：%s", fwd_dns or "默认"))
+					log(string.format("  - China domain name table(chnlist)：%s", fwd_dns or "Default"))
 				end
 			end
 		end
 
-		--分流规则
+		--Diversion rules
 		if IS_SHUNT_NODE and USE_CHINADNS_NG == "0" and only_global ~= 1 then
 			local t = api.uci_get_c(NODE)
 			local default_node_id = t["default_node"] or "_direct"
@@ -700,30 +700,30 @@ function add_rule(var)
 						end
 					end
 
-					if USE_GFW_LIST == "1" and CHN_LIST == "0" and USE_GEOVIEW == "1" and geosite_arg ~= "" then  --仅GFW模式解析geosite
+					if USE_GFW_LIST == "1" and CHN_LIST == "0" and USE_GEOVIEW == "1" and geosite_arg ~= "" then  --onlyGFWPattern parsinggeosite
 						local code, out = foreach_geosite(geosite_arg, function(line)
 							add_excluded_domain(line)
 							set_domain_dns(line, fwd_dns)
 							set_domain_ipset(line, table.concat(sets, ","))
 						end)
 						if code == 0 then
-							log(string.format("  - 解析分流规则(%s) Geosite 完成", s.remarks))
+							log(string.format("  - Parse diversion rules(%s) Geosite Complete", s.remarks))
 						else
-							log(string.format("  - 解析分流规则(%s) Geosite 失败！[" .. out .. "]", s.remarks))
+							log(string.format("  - Parse diversion rules(%s) Geosite Failure![" .. out .. "]", s.remarks))
 							GEO_SUCCESS = false
 						end
 					end
 
 					if _node_id ~= "_direct" and _node_id ~= "_blackhole" then
-						log(string.format("  - Sing-Box/Xray分流规则(%s)：%s", s.remarks, fwd_dns or "默认"))
+						log(string.format("  - Sing-Box/XrayDiversion rules(%s)：%s", s.remarks, fwd_dns or "Default"))
 					end
 				end
 			end)
 		elseif only_global == 1 and NO_PROXY_IPV6 == "1" then
-			--节点：固定节点
-			--代理模式：全局模式
-			--过滤代理域名 IPv6：启用
-			--禁止解析所有IPv6记录
+			--Node: fixed node
+			--Agent mode: global mode
+			--Filter proxy domain name IPv6: Enable
+			--disable parsing allIPv6record
 			list1["#"] = {
 				dns = {},
 				ipsets = {},
@@ -771,7 +771,7 @@ function add_rule(var)
 		f_out:write(new_text)
 		f_out:close()
 	else
-		log("  - 从缓存加载 Dnsmasq 域名分流规则。")
+		log("  - Load from cache Dnsmasq Domain name diversion rules.")
 	end
 
 	if USE_CHINADNS_NG == "0" then
@@ -802,7 +802,7 @@ function add_rule(var)
 			tinsert(conf_lines, "no-poll")
 			tinsert(conf_lines, "no-resolv")
 			if USE_CHINADNS_NG == "0" then
-				log(string.format("  - 默认：%s", dnsmasq_default_dns))
+				log(string.format("  - Default:%s", dnsmasq_default_dns))
 			end
 
 			if FLAG == "default" then
@@ -820,7 +820,7 @@ function add_rule(var)
 	end
 
 	if USE_CHINADNS_NG == "0" then
-		log("  - PassWall必须依赖于Dnsmasq，如果你自行配置了错误的DNS流程，将会导致域名(直连/代理)分流失效！！！")
+		log("  - PassWallmust depend onDnsmasq, if you configure the wrong one yourselfDNSprocess that will result in domain name(direct connection/agent)Diversion failed! ! !")
 	end
 end
 

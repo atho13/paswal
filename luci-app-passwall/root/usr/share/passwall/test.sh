@@ -54,7 +54,7 @@ url_test_node() (
 	set --
 	[ -n "${_type}" ] && {
 		if [ "${_type}" == "socks" ]; then
-			# 防止socks节点密码包含 #、% 等字符，将地址和认证信息分开传递
+			# preventsocksThe node password contains #、% characters to pass the address and authentication information separately.
 			_address=$(config_n_get "$node_id" address)
 			_port=$(config_n_get "$node_id" port)
 			[ -n "$_address" ] && [ -n "$_port" ] || { echo 0; return 1; }
@@ -67,7 +67,7 @@ url_test_node() (
 			_password=$(config_n_get "$node_id" password)
 			[ -n "${_username}" ] && [ -n "${_password}" ] && set -- --proxy-user "${_username}:${_password}"
 		else
-			# 与其他临时节点测试互斥分配端口和启动代理，避免端口尚未监听时被重复选中。
+			# Test mutually exclusive allocation of ports and start agents with other temporary nodes to avoid being repeatedly selected when the port is not yet listening.
 			exec 8>"${LOCK_PATH}/${CONFIG}_socks_auto_switch_test.lock"
 			flock -x 8 || { echo 0; return 1; }
 			_tmp_port=$(get_new_port $((48900 + $$ % 201)) tcp,udp) || { echo 0; return 1; }
@@ -75,17 +75,17 @@ url_test_node() (
 			curlx="socks5h://127.0.0.1:${_tmp_port}"
 		fi
 		sleep 2s 8>&-
-		# 监听就绪后释放启动锁，后续测试会通过端口占用检查避开当前端口。
-		# 尚未监听或启动失败时，持锁到本次测试清理结束。
+		# After the listening is ready, the startup lock is released, and subsequent tests will avoid the current port through port occupancy checking.
+		# If it is not monitored yet or fails to start, the lock will be held until the cleanup of this test is completed.
 		if [ "$_type" != "socks" ] && [ "$(check_port_exists "$_tmp_port" tcp)" -gt 0 ]; then
 			flock -u 8
 			exec 8>&-
 		fi
 		probeUrl=$(config_n_get @global_other[0] url_test_url https://www.google.com/generate_204)
-		# 预热代理链路，减轻首次请求的冷启动影响，提高部分节点的测试成功率和延迟稳定性
+		# Preheat the proxy link to reduce the impact of cold start on the first request and improve the test success rate and delay stability of some nodes.
 		curl --connect-timeout 3 --max-time 5 -o /dev/null -I -sk -A 'Mozilla/5.0' "$@" -x "$curlx" "$probeUrl" >/dev/null 2>&1
 		result=$(curl --connect-timeout 3 --max-time 5 -o /dev/null -I -sk -A 'Mozilla/5.0' -w "%{http_code}:%{time_pretransfer}:%{time_starttransfer}" "$@" -x "$curlx" "${probeUrl}") || result=0
-		# 结束 SS 插件进程
+		# end SS Plug-in process
 		if [ "$_type" != "socks" ]; then
 			pid_file="${TMP_PATH}/${test_flag}_plugin.pid"
 			[ -s "$pid_file" ] && kill -9 "$(head -n 1 "$pid_file")" >/dev/null 2>&1

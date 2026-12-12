@@ -64,7 +64,7 @@ local function merge_array(array1, array2)
 	end
 end
 
-local function insert_array_before(array1, array2, target) --将array2插入到array1的target前面，target不存在则追加
+local function insert_array_before(array1, array2, target) --willarray2Insert intoarray1oftargetin front,targetAppend if it does not exist
 	for i, line in ipairs(array1) do
 		if line == target then
 			for j = #array2, 1, -1 do
@@ -76,7 +76,7 @@ local function insert_array_before(array1, array2, target) --将array2插入到a
 	merge_array(array1, array2)
 end
 
-local function insert_array_after(array1, array2, target) --将array2插入到array1的target后面，target不存在则追加
+local function insert_array_after(array1, array2, target) --willarray2Insert intoarray1oftargetbehind,targetAppend if it does not exist
 	for i, line in ipairs(array1) do
 		if line == target then
 			for j = 1, #array2 do
@@ -120,8 +120,8 @@ for i = 1, 6 do
 	table.insert(config_lines, "#--" .. i)
 end
 
---自定义规则组，后声明的组具有更高优先级
---屏蔽列表
+--Custom rule group, the group declared later has higher priority
+--Block list
 local file_block_host = CACHE_RULES_PATH .. "/block_host"
 if not fs.access(file_block_host .. "_ok") then
 	api.remove(file_block_host .. "*")
@@ -156,10 +156,10 @@ if USE_BLOCK_LIST == "1" and not fs.access(file_block_host) then
 	if USE_GEOVIEW == "1" and geosite_arg ~= "" then
 		local code, out = get_geosite(geosite_arg, file_block_host)
 		if code == 0 then
-			log("  - 解析[屏蔽列表] Geosite 到屏蔽域名表(blocklist)完成")
+			log("  - parse[Block list] Geosite To the blocked domain name table(blocklist)Complete")
 			sys.call("touch " .. file_block_host .. "_geo")
 		else
-			log("  - 解析[屏蔽列表] Geosite 到屏蔽域名表(blocklist)失败！[" .. out .. "]")
+			log("  - parse[Block list] Geosite To the blocked domain name table(blocklist)Failure![" .. out .. "]")
 			success = false
 		end
 	end
@@ -169,7 +169,7 @@ if USE_BLOCK_LIST == "1" and not fs.access(file_block_host) then
 end
 if USE_BLOCK_LIST == "1" and is_file_nonzero(file_block_host) then
 	if block_geosite_flag then
-		log("  - [屏蔽列表] Geosite 使用缓存结果，跳过重复解析")
+		log("  - [Block list] Geosite Use cached results to skip repeated parsing")
 	end
 	tmp_lines = {
 		"group null",
@@ -178,7 +178,7 @@ if USE_BLOCK_LIST == "1" and is_file_nonzero(file_block_host) then
 	insert_array_after(config_lines, tmp_lines, "#--5")
 end
 
---始终用国内DNS解析节点域名
+--Always use domesticDNSResolve node domain name
 local file_vpslist = TMP_PATH .. "/vpslist"
 if not is_file_nonzero(file_vpslist) then
 	local f_out = io.open(file_vpslist, "w")
@@ -209,10 +209,10 @@ if is_file_nonzero(file_vpslist) then
 		"group-ipset " .. table.concat(sets, ",")
 	}
 	insert_array_after(config_lines, tmp_lines, "#--6")
-	log(string.format("  - 节点列表中的域名(vpslist)：%s", DNS_LOCAL or "默认"))
+	log(string.format("  - Domain name in node list(vpslist)：%s", DNS_LOCAL or "Default"))
 end
 
---直连（白名单）列表
+--Direct connection (whitelist) list
 local file_direct_host = CACHE_RULES_PATH .. "/direct_host"
 if not fs.access(file_direct_host .. "_ok") then
 	api.remove(file_direct_host .. "*")
@@ -247,10 +247,10 @@ if USE_DIRECT_LIST == "1" and not fs.access(file_direct_host) then
 	if USE_GEOVIEW == "1" and geosite_arg ~= "" then
 		local code, out = get_geosite(geosite_arg, file_direct_host)
 		if code == 0 then
-			log("  - 解析[直连列表] Geosite 到域名白名单(whitelist)完成")
+			log("  - parse[Direct connection list] Geosite To the domain name whitelist(whitelist)Complete")
 			sys.call("touch " .. file_direct_host .. "_geo")
 		else
-			log("  - 解析[直连列表] Geosite 到域名白名单(whitelist)失败！[" .. out .. "]")
+			log("  - parse[Direct connection list] Geosite To the domain name whitelist(whitelist)Failure![" .. out .. "]")
 			success = false
 		end
 	end
@@ -260,7 +260,7 @@ if USE_DIRECT_LIST == "1" and not fs.access(file_direct_host) then
 end
 if USE_DIRECT_LIST == "1" and is_file_nonzero(file_direct_host) then
 	if direct_geosite_flag then
-		log("  - [直连列表] Geosite 使用缓存结果，跳过重复解析")
+		log("  - [Direct connection list] Geosite Use cached results to skip repeated parsing")
 	end
 	local sets = {
 		setflag .. "psw_white",
@@ -273,10 +273,10 @@ if USE_DIRECT_LIST == "1" and is_file_nonzero(file_direct_host) then
 		"group-ipset " .. table.concat(sets, ",")
 	}
 	insert_array_after(config_lines, tmp_lines, "#--4")
-	log(string.format("  - 域名白名单(whitelist)：%s", DNS_LOCAL or "默认"))
+	log(string.format("  - Domain name whitelist(whitelist)：%s", DNS_LOCAL or "Default"))
 end
 
---代理（黑名单）列表
+--Proxy (blacklist) list
 local file_proxy_host = CACHE_RULES_PATH .. "/proxy_host"
 if not fs.access(file_proxy_host .. "_ok") then
 	api.remove(file_proxy_host .. "*")
@@ -311,10 +311,10 @@ if USE_PROXY_LIST == "1" and not fs.access(file_proxy_host) then
 	if USE_GEOVIEW == "1" and geosite_arg ~= "" then
 		local code, out = get_geosite(geosite_arg, file_proxy_host)
 		if code == 0 then
-			log("  - 解析[代理列表] Geosite 到代理域名表(blacklist)完成")
+			log("  - parse[proxy list] Geosite To the proxy domain name table(blacklist)Complete")
 			sys.call("touch " .. file_proxy_host .. "_geo")
 		else
-			log("  - 解析[代理列表] Geosite 到代理域名表(blacklist)失败！[" .. out .. "]")
+			log("  - parse[proxy list] Geosite To the proxy domain name table(blacklist)Failure![" .. out .. "]")
 			success = false
 		end
 	end
@@ -324,7 +324,7 @@ if USE_PROXY_LIST == "1" and not fs.access(file_proxy_host) then
 end
 if USE_PROXY_LIST == "1" and is_file_nonzero(file_proxy_host) then
 	if proxy_geosite_flag then
-		log("  - [代理列表] Geosite 使用缓存结果，跳过重复解析")
+		log("  - [proxy list] Geosite Use cached results to skip repeated parsing")
 	end
 	local sets = {
 		setflag .. "psw_black",
@@ -344,11 +344,11 @@ if USE_PROXY_LIST == "1" and is_file_nonzero(file_proxy_host) then
 	}
 	if NO_IPV6_TRUST == "1" then table.insert(tmp_lines, "no-ipv6 tag:proxylist") end
 	insert_array_after(config_lines, tmp_lines, "#--3")
-	log(string.format("  - 代理域名表(blacklist)：%s", DNS_TRUST or "默认"))
+	log(string.format("  - Proxy domain name table(blacklist)：%s", DNS_TRUST or "Default"))
 end
 
---内置组(chn/gfw)优先级在自定义组后
---GFW列表
+--Built-in groups(chn/gfw)Priority after custom group
+--GFWlist
 if GFWLIST == "1" and is_file_nonzero(RULES_PATH .. "/gfwlist") then
 	local sets = {
 		setflag .. "psw_gfw",
@@ -366,10 +366,10 @@ if GFWLIST == "1" and is_file_nonzero(RULES_PATH .. "/gfwlist") then
 	}
 	if NO_IPV6_TRUST == "1" then table.insert(tmp_lines, "no-ipv6 tag:gfw") end
 	merge_array(config_lines, tmp_lines)
-	log(string.format("  - 防火墙域名表(gfwlist)：%s", DNS_TRUST or "默认"))
+	log(string.format("  - Firewall domain name table(gfwlist)：%s", DNS_TRUST or "Default"))
 end
 
---中国列表
+--China list
 if CHNLIST ~= "0" and is_file_nonzero(RULES_PATH .. "/chnlist") then
 	if CHNLIST == "direct" then
 		local sets = {
@@ -384,10 +384,10 @@ if CHNLIST ~= "0" and is_file_nonzero(RULES_PATH .. "/chnlist") then
 			"add-tagchn-ip" .. ((NFTFLAG == "1") and (" " .. table.concat(sets, ",")) or "")
 		}
 		merge_array(config_lines, tmp_lines)
-		log(string.format("  - 中国域名表(chnlist)：%s", DNS_LOCAL or "默认"))
+		log(string.format("  - China domain name table(chnlist)：%s", DNS_LOCAL or "Default"))
 	end
 
-	--回中国模式
+	--Return to China model
 	if CHNLIST == "proxy" then
 		local sets = {
 			setflag .. "psw_chn",
@@ -401,11 +401,11 @@ if CHNLIST ~= "0" and is_file_nonzero(RULES_PATH .. "/chnlist") then
 		}
 		if NO_IPV6_TRUST == "1" then table.insert(tmp_lines, "no-ipv6 tag:chn_proxy") end
 		insert_array_after(config_lines, tmp_lines, "#--1")
-		log(string.format("  - 中国域名表(chnlist)：%s", DNS_TRUST or "默认"))
+		log(string.format("  - China domain name table(chnlist)：%s", DNS_TRUST or "Default"))
 	end
 end
 
---分流规则
+--Diversion rules
 if IS_SHUNT_NODE and not only_global then
 	local direct_domain, lookup_direct_domain = {}, {}
 	local proxy_domain, lookup_proxy_domain = {}, {}
@@ -460,7 +460,7 @@ if IS_SHUNT_NODE and not only_global then
 			SHUNT_LIST = SHUNT_LIST .. domain_list .. (_node_id:sub(1, 1) == "_" and "not-node" or "node")
 
 			if _node_id ~= "_direct" and _node_id ~= "_blackhole" then
-				log(string.format("  - Sing-Box/Xray分流规则(%s)：%s", s.remarks, DNS_TRUST or "默认"))
+				log(string.format("  - Sing-Box/XrayDiversion rules(%s)：%s", s.remarks, DNS_TRUST or "Default"))
 			end
 		end
 	end)
@@ -516,24 +516,24 @@ if IS_SHUNT_NODE and not only_global then
 			local code, out = get_geosite(arg, dest)
 			if code ~= 0 then
 				ok = false
-				log("  - 解析[分流节点] Geosite 失败！[" .. out .. "]")
+				log("  - parse[Distribution node] Geosite Failure![" .. out .. "]")
 			end
 		end
 		resolve(geosite_direct_arg, shunt_direct_host_tmp)
 		resolve(geosite_proxy_arg,  shunt_proxy_host)
 		resolve(geosite_black_arg,  shunt_black_host)
 		if ok then
-			log("  - 解析[分流节点] Geosite 完成")
+			log("  - parse[Distribution node] Geosite Complete")
 		else
 			api.remove(MD5_FILE)
 		end
 	end
 
 	if USE_CACHE and USE_GEOVIEW == "1" and (geosite_direct_arg ~= "" or geosite_proxy_arg ~= "" or geosite_black_arg ~= "") then
-		log("  - [分流节点] Geosite 使用缓存结果，跳过重复解析")
+		log("  - [Distribution node] Geosite Use cached results to skip repeated parsing")
 	end
 
-	-- 与 chnlist 比对
+	-- with chnlist Compare
 	if is_file_nonzero(shunt_direct_host_tmp) and CHNLIST ~= "0" and is_file_nonzero(RULES_PATH .. "/chnlist") then
 		local chn_domain_set = {}
 		local f_chn = io.open(RULES_PATH .. "/chnlist", "r")
@@ -550,7 +550,7 @@ if IS_SHUNT_NODE and not only_global then
 		if f_in and f_out then
 			for line in f_in:lines() do
 				line = string.lower(line)
-				-- 排除 cn、.cn 等缺少有效域名标签的条目
+				-- exclude cn、.cn Wait for entries that lack a valid domain name tag
 				local valid_domain = line ~= "" and line:find("%.") and line:sub(1,1) ~= "."
 				if valid_domain and not chn_domain_set[line] then
 					f_out:write(line .. "\n")
@@ -596,13 +596,13 @@ if IS_SHUNT_NODE and not only_global then
 	end
 end
 
---只使用gfwlist模式，GFW列表以外的域名及默认使用本地DNS
+--only usegfwlistmode,GFWDomain names outside the list use local by defaultDNS
 if GFWLIST == "1" and CHNLIST == "0" then DEFAULT_TAG = "chn" end
 
---回中国模式，中国列表以外的域名及默认使用本地DNS
+--Return to China mode, domain names outside the China list use local by defaultDNS
 if CHNLIST == "proxy" then DEFAULT_TAG = "chn" end
 
---全局模式，默认使用远程DNS
+--Global mode, remote is used by defaultDNS
 if only_global then
 	DEFAULT_TAG = "gfw"
 	if NO_IPV6_TRUST == "1" and not IS_SHUNT_NODE then
@@ -610,7 +610,7 @@ if only_global then
 	end
 end
 
---是否接受直连 DNS 空响应
+--Whether to accept direct connection DNS Empty response
 if DEFAULT_TAG == "none_noip" then table.insert(config_lines, "noip-as-chnip") end
 
 if not DEFAULT_TAG or DEFAULT_TAG == "smart" or DEFAULT_TAG == "none_noip" then DEFAULT_TAG = "none" end
@@ -624,14 +624,14 @@ end
 table.insert(config_lines, "hosts")
 
 if DEFAULT_TAG == "chn" then
-	log(string.format("  - 默认 DNS ：%s", DNS_LOCAL))
+	log(string.format("  - Default DNS ：%s", DNS_LOCAL))
 elseif  DEFAULT_TAG == "gfw" then
-	log(string.format("  - 默认 DNS ：%s", DNS_TRUST))
+	log(string.format("  - Default DNS ：%s", DNS_TRUST))
 else
-	log(string.format("  - 默认 DNS ：%s", "智能匹配"))
+	log(string.format("  - Default DNS ：%s", "Smart matching"))
 end
 
---输出配置文件
+--Output configuration file
 if #config_lines > 0 then
 	for i = 1, #config_lines do
 		line = config_lines[i]
@@ -641,4 +641,4 @@ if #config_lines > 0 then
 	end
 end
 
-log("  - ChinaDNS-NG已作为Dnsmasq上游，如果你自行配置了错误的DNS流程，将会导致域名(直连/代理)分流失效！！！")
+log("  - ChinaDNS-NGAlready acted asDnsmasqUpstream, if you configure the wrong one yourselfDNSprocess that will result in domain name(direct connection/agent)Diversion failed! ! !")

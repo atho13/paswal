@@ -158,7 +158,7 @@ function hide_menu()
 end
 
 function link_add_node()
-	-- 分片接收以突破uhttpd的限制
+	-- Sharded reception to break throughuhttpdrestrictions
 	local tmp_file = "/tmp/links.conf"
 	local chunk = http.formvalue("chunk")
 	local chunk_index = tonumber(http.formvalue("chunk_index"))
@@ -166,7 +166,7 @@ function link_add_node()
 	local group = http.formvalue("group") or "default"
 
 	if chunk and chunk_index ~= nil and total_chunks ~= nil then
-		-- 按顺序拼接到文件
+		-- Splice into files sequentially
 		local mode = "a"
 		if chunk_index == 0 then
 			mode = "w"
@@ -176,7 +176,7 @@ function link_add_node()
 			f:write(chunk)
 			f:close()
 		end
-		-- 如果是最后一片，才执行
+		-- If it is the last piece, it will be executed.
 		if chunk_index + 1 == total_chunks then
 			luci.sys.call("lua /usr/share/passwall/subscribe.lua add " .. group)
 		end
@@ -411,10 +411,10 @@ function connect_status()
 	local curl_args = "-A 'Mozilla/5.0' -w '%{http_code}:%{time_pretransfer}:%{time_starttransfer}' " .. util.shellquote(url)
 	if socks_server and socks_server ~= "" then
 		if (chn_list == "proxy" and gfw_list == "0" and proxy_mode ~= "proxy" and aliyun ~= nil) or (chn_list == "0" and gfw_list == "0" and proxy_mode == "proxy") then
-		-- 中国列表+阿里 or 全局
+		-- China list+Ali or overall situation
 			curl_args = "-x " .. util.shellquote("socks5h://" .. socks_server) .. " " .. curl_args
 		elseif aliyun == nil then
-		-- 其他代理模式+阿里以外网站
+		-- Other proxy modes+Websites other than Alibaba
 			curl_args = "-x " .. util.shellquote("socks5h://" .. socks_server) .. " " .. curl_args
 		end
 	end
@@ -950,11 +950,11 @@ function restore_backup()
 			uci:revert(c_config)
 			uci:revert(api.s_config)
 			luci.sys.call("echo '' > /tmp/log/passwall.log")
-			api.log(" * PassWall 备份文件上传成功…")
+			api.log(" * PassWall Backup file uploaded successfully…")
 			local version_file = "passwall-version"
 			local version = luci.sys.exec("tar -xOf " .. file_path .. " " .. version_file .. " 2>/dev/null"):match("^%s*(.-)%s*$")
 			if version and version ~= "" then
-				api.log(" * 备份文件由 PassWall " .. version .. " 生成。")
+				api.log(" * Backup files are provided by PassWall " .. version .. " generate.")
 			end
 			local temp_dir = '/tmp/passwall_bak'
 			luci.sys.call("mkdir -p " .. temp_dir)
@@ -969,8 +969,8 @@ function restore_backup()
 					end
 				end
 				if type == "all" or type == "client" then
-					api.log(" * PassWall 备份还原成功…")
-					api.log(" * 重启 PassWall 服务中…\n")
+					api.log(" * PassWall Backup restore successful…")
+					api.log(" * Restart PassWall In service…\n")
 					api.sh_uci_set(c_config, "@global[0]", "flush_set", "1", true)
 					luci.sys.call('/etc/init.d/passwall restart > /dev/null 2>&1 &')
 				end
@@ -979,7 +979,7 @@ function restore_backup()
 				end
 				result = { status = "success", message = "Upload completed", path = file_path }
 			else
-				api.log(" * PassWall 备份文件解压失败，请重试！")
+				api.log(" * PassWall Decompression of backup file failed, please try again!")
 				result = { status = "error", message = "Decompression failed" }
 			end
 			api.remove(temp_dir)
@@ -1009,9 +1009,9 @@ function reset_config()
 			for _, f in ipairs(files) do
 				luci.sys.call("cp -f /usr/share/passwall/rules/" .. f .. " /etc/passwall/rules/" .. f)
 			end
-			api.log(" * 恢复默认配置成功。")
+			api.log(" * Restoring the default configuration was successful.")
 		else
-			api.log(" * 找不到默认配置文件，重置失败！")
+			api.log(" * Default configuration file not found, reset failed!")
 		end
 	elseif type == "server" then
 		uci:revert(api.s_config)
@@ -1151,7 +1151,7 @@ function subscribe_manual_all()
 	end
 	local section_list = util.split(sections, ",")
 	local url_list = util.split(urls, ",")
-	-- 检查是否存在未保存配置
+	-- Check if there are any unsaved configurations
 	for i, section in ipairs(section_list) do
 		local uci_url = api.sh_uci_get(c_config, section, "url")
 		if not uci_url or uci_url == "" then
@@ -1159,7 +1159,7 @@ function subscribe_manual_all()
 			return
 		end
 	end
-	-- 保存有变动的url
+	-- Save changesurl
 	for i, section in ipairs(section_list) do
 		local current_url = url_list[i] or ""
 		local uci_url = api.sh_uci_get(c_config, section, "url")

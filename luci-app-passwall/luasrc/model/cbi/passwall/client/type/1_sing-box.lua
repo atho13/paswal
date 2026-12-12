@@ -170,7 +170,7 @@ if load_urltest_options then -- [[ URLTest Start ]]
 	o.description = translate("Interrupt existing connections when the selected outbound has changed.")
 end -- [[ URLTest End ]]
 
-if load_iface_options then -- [[ 自定义接口 Start ]]
+if load_iface_options then -- [[ Custom interface Start ]]
 	o = s:option(Value, "iface", translate("Interface"))
 	o:depends({ protocol = "_iface" })
 	for _, d in ipairs(netdev_list) do
@@ -653,7 +653,7 @@ if singbox_tags:find("with_utls") then
 	o.default = "chrome"
 	o:depends({ utls = true })
 
-	-- [[ REALITY部分 ]] --
+	-- [[ REALITYpart ]] --
 	o = s:option(Flag, "reality", translate("REALITY"))
 	o.default = 0
 	o:depends({ protocol = "vless", tls = true })
@@ -712,7 +712,7 @@ if singbox_tags:find("with_wireguard") then
 	o:depends({ protocol = "wireguard" })
 end
 
--- [[ TCP部分（模拟） ]]--
+-- [[ TCPPart (simulation) ]]--
 o = s:option(ListValue, "tcp_guise", translate("Camouflage Type"))
 o:value("none", "none")
 o:value("http", "http")
@@ -725,7 +725,7 @@ o = s:option(DynamicList, "tcp_guise_http_path", translate("HTTP Path"))
 o.placeholder = "/"
 o:depends({ tcp_guise = "http" })
 
--- [[ HTTP部分 ]]--
+-- [[ HTTPpart ]]--
 o = s:option(DynamicList, "http_host", translate("HTTP Host"))
 o:depends({ transport = "http" })
 
@@ -744,7 +744,7 @@ o = s:option(Value, "http_h2_health_check_timeout", translate("Health check time
 o.default = "15"
 o:depends({ http_h2_health_check = true })
 
--- [[ WebSocket部分 ]]--
+-- [[ WebSocketpart ]]--
 o = s:option(Value, "ws_host", translate("WebSocket Host"))
 o:depends({ transport = "ws" })
 
@@ -752,7 +752,7 @@ o = s:option(Value, "ws_path", translate("WebSocket Path"))
 o.placeholder = "/"
 o:depends({ transport = "ws" })
 
--- [[ HTTPUpgrade部分 ]]--
+-- [[ HTTPUpgradepart ]]--
 o = s:option(Value, "httpupgrade_host", translate("HTTPUpgrade Host"))
 o:depends({ transport = "httpupgrade" })
 
@@ -760,7 +760,7 @@ o = s:option(Value, "httpupgrade_path", translate("HTTPUpgrade Path"))
 o.placeholder = "/"
 o:depends({ transport = "httpupgrade" })
 
--- [[ gRPC部分 ]]--
+-- [[ gRPCpart ]]--
 o = s:option(Value, "grpc_serviceName", "ServiceName")
 o:depends({ transport = "grpc" })
 

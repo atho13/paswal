@@ -32,7 +32,7 @@ function check_geoview()
 		GEO_VAR.OK = (api.finded_com("geoview") and api.compare_versions(api.get_app_version("geoview"), ">=", "0.1.10")) and 1 or 0
 	end
 	if GEO_VAR.OK == 0 then
-		api.log("！！！注意：缺少 Geoview 组件或版本过低，Sing-Box 分流无法启用！")
+		api.log("! ! ! NOTE: Missing Geoview The component or version is too low,Sing-Box Diversion cannot be enabled!")
 	else
 		GEO_VAR.DIR = GEO_VAR.DIR or (api.uci_get_c("@global_rules[0]", "v2ray_location_asset") or "/usr/share/v2ray/"):match("^(.*)/")
 		GEO_VAR.SITE_PATH = GEO_VAR.SITE_PATH or (GEO_VAR.DIR .. "/geosite.dat")
@@ -58,7 +58,7 @@ function geo_convert_srs(var)
 			bin, prefix, geo_path, rule_name, output_srs_file)
 		local code, out = api.exec_call(cmd)
 		if code ~= 0 or not fs.access(output_srs_file) then
-			api.log(string.format("  - %s:%s 转换为srs格式：%s [%s]", prefix, rule_name, "failed!", out))
+			api.log(string.format("  - %s:%s Convert tosrsFormat:%s [%s]", prefix, rule_name, "failed!", out))
 		end
 	end
 end
@@ -74,7 +74,7 @@ local function convert_geofile()
 			end
 		end
 	end
-	--api.log("Sing-Box 规则集转换：")
+	--api.log("Sing-Box Rule set conversion:")
 	convert(GEO_VAR.SITE_PATH, "geosite", GEO_VAR.SITE_TAGS)
 	convert(GEO_VAR.IP_PATH, "geoip", GEO_VAR.IP_TAGS)
 end
@@ -281,10 +281,10 @@ function gen_outbound(flag, node, tag, proxy_table)
 			end
 			tls = {
 				enabled = true,
-				disable_sni = (node.tls_disable_sni == "1") and true or false, --不要在 ClientHello 中发送服务器名称.
-				server_name = node.tls_serverName, --用于验证返回证书上的主机名，除非设置不安全。它还包含在 ClientHello 中以支持虚拟主机，除非它是 IP 地址。
-				insecure = node.tls_allowInsecure == "1", --接受任何服务器证书。
-				alpn = alpn, --支持的应用层协议协商列表，按优先顺序排列。如果两个对等点都支持 ALPN，则选择的协议将是此列表中的一个，如果没有相互支持的协议则连接将失败。
+				disable_sni = (node.tls_disable_sni == "1") and true or false, --Don't be here ClientHello Send server name.
+				server_name = node.tls_serverName, --Used to verify the hostname on the returned certificate, unless the setting is insecure. it is also included in ClientHello to support virtual hosts unless it is IP address.
+				insecure = node.tls_allowInsecure == "1", --Accept any server certificate.
+				alpn = alpn, --List of supported application layer protocol negotiations, in order of priority. If both peers support ALPN, the selected protocol will be one from this list, and the connection will fail if there are no mutually supported protocols.
 				--min_version = "1.2",
 				--max_version = "1.3",
 				fragment = fragment,
@@ -292,7 +292,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 				certificate = (node.tls_certificate == "1" and node.tls_certificate_pem ~= "") and api.split(node.tls_certificate_pem:gsub("\\n", "\n"), "\n") or nil,
 				cipher_suites = (node.cipherSuites and node.cipherSuites ~= "") and api.split(node.cipherSuites, ":") or nil,
 				ech = (node.ech == "1") and (function()
-					local function get_ech_domain(s) --兼容xray "域名+DNS" 格式ech
+					local function get_ech_domain(s) --Compatiblexray "domain name+DNS" Formatech
 						local domain, dns = s:match("^([^+]+)%+(.+)$")
 						if not domain or not dns then return nil end
 						if not (dns:match("^https?://") or dns:match("^tcp://") or dns:match("^udp://") or dns:match("^h2c://")) then
@@ -355,7 +355,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 
 		local v2ray_transport = nil
 
-		if node.transport == "tcp" and node.tcp_guise == "http" then  --模拟xray raw(tcp)传输
+		if node.transport == "tcp" and node.tcp_guise == "http" then  --Simulationxray raw(tcp)transmission
 			local path = node.tcp_guise_http_path
 			if type(path) == "table" then path = path[1] end
 			v2ray_transport = {
@@ -366,7 +366,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 					["User-Agent"] = node.user_agent
 				} or nil,
 			}
-			--不强制执行 TLS。如果未配置 TLS，将使用纯 HTTP 1.1。
+			--Not enforced TLS. if not configured TLS, will use pure HTTP 1.1。
 		end
 
 		if node.transport == "http" then
@@ -380,7 +380,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 				idle_timeout = (node.http_h2_health_check == "1") and api.format_go_time(node.http_h2_read_idle_timeout, "15s") or nil,
 				ping_timeout = (node.http_h2_health_check == "1") and api.format_go_time(node.http_h2_health_check_timeout, "15s") or nil,
 			}
-			--不强制执行 TLS。如果未配置 TLS，将使用纯 HTTP 1.1。
+			--Not enforced TLS. if not configured TLS, will use pure HTTP 1.1。
 		end
 
 		if node.transport == "ws" then
@@ -428,7 +428,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 			v2ray_transport = {
 				type = "quic"
 			}
-			--没有额外的加密支持： 它基本上是重复加密。 并且 Xray-core 在这里与 v2ray-core 不兼容。
+			--No additional encryption support: It's basically repeat encryption. and Xray-core here with v2ray-core Not compatible.
 		end
 
 		if node.transport == "grpc" then
@@ -496,7 +496,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 				global_padding = (node.global_padding == "1") and true or false,
 				authenticated_length = (node.authenticated_length == "1") and true or false,
 				tls = tls,
-				packet_encoding = "", --UDP 包编码。(空)：禁用	packetaddr：由 v2ray 5+ 支持	xudp：由 xray 支持
+				packet_encoding = "", --UDP Packet encoding.(empty):disabled	packetaddr: by v2ray 5+ support	xudp: by xray support
 				multiplex = mux,
 				transport = v2ray_transport,
 			}
@@ -507,7 +507,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 				uuid = node.uuid,
 				flow = (node.tls == '1' and node.flow) and node.flow or nil,
 				tls = tls,
-				packet_encoding = "xudp", --UDP 包编码。(空)：禁用	packetaddr：由 v2ray 5+ 支持	xudp：由 xray 支持
+				packet_encoding = "xudp", --UDP Packet encoding.(empty):disabled	packetaddr: by v2ray 5+ support	xudp: by xray support
 				multiplex = mux,
 				transport = v2ray_transport,
 			}
@@ -870,7 +870,7 @@ function gen_config_server(node)
 		v2ray_transport = {
 			type = "quic"
 		}
-		--没有额外的加密支持： 它基本上是重复加密。 并且 Xray-core 在这里与 v2ray-core 不兼容。
+		--No additional encryption support: It's basically repeat encryption. and Xray-core here with v2ray-core Not compatible.
 	end
 
 	if node.transport == "grpc" then
@@ -1464,7 +1464,7 @@ function gen_config(var)
 			end
 
 			if not NO_RUN and run_in_global then
-				api.log("  - 加载 Sing-Box URLTest 节点【" .. (_node.remarks or "") .. "】，子节点数量：" .. #(ut_nodes or {}))
+				api.log("  - Load Sing-Box URLTest Node【" .. (_node.remarks or "") .. "】, the number of child nodes:" .. #(ut_nodes or {}))
 			end
 
 			local valid_nodes = {}
@@ -1482,7 +1482,7 @@ function gen_config(var)
 				if not outboundTag then
 					outboundTag = gen_outbound_get_tag(flag, ut_node_id, ut_node_tag, { fragment = singbox_settings.fragment == "1" or nil, record_fragment = singbox_settings.record_fragment == "1" or nil })
 				end
-				-- URLTest 组内的成员标签必须唯一，复用已有出站时也需要去重。
+				-- URLTest Member tags within the group must be unique, and deduplication is also required when reusing existing outbound tags.
 				if outboundTag and not valid_node_tags[outboundTag] then
 					valid_node_tags[outboundTag] = true
 					valid_nodes[#valid_nodes + 1] = outboundTag
@@ -1709,7 +1709,7 @@ function gen_config(var)
 
 				if use_gfw_list ~= "1" or chn_list ~= "0" then return end
 
-				-- GFW 模式下使用分流节点时添加特定规则
+				-- GFW Add specific rules when using offload nodes in mode
 				local function read_proxy_list(path)
 					if use_proxy_list ~= "1" then return "" end
 					local map, list = {}, {}
@@ -1823,7 +1823,7 @@ function gen_config(var)
 						local is_private = false
 						string.gsub(e.source, '[^' .. " " .. ']+', function(w)
 							if w:find("geoip") == 1 then
-								local _geoip = w:sub(1 + #"geoip:")     --适配srs
+								local _geoip = w:sub(1 + #"geoip:")     --adaptsrs
 								if _geoip == "private" then
 									is_private = true
 								end
@@ -1885,7 +1885,7 @@ function gen_config(var)
 							w = api.trim(w)
 							if w == "" or w:find("#") == 1 then return end
 							if w:find("geosite:") == 1 then
-								local _geosite = w:sub(1 + #"geosite:")  --适配srs
+								local _geosite = w:sub(1 + #"geosite:")  --adaptsrs
 								local t = geo_rule_set("geosite", _geosite)
 								if t then
 									GEO_VAR.SITE_TAGS[_geosite] = true
@@ -1932,7 +1932,7 @@ function gen_config(var)
 							w = api.trim(w)
 							if w == "" or w:find("#") == 1 then return end
 							if w:find("geoip:") == 1 then
-								local _geoip = w:sub(1 + #"geoip:")     --适配srs
+								local _geoip = w:sub(1 + #"geoip:")     --adaptsrs
 								if _geoip == "private" then
 									is_private = true
 								else
@@ -1959,14 +1959,14 @@ function gen_config(var)
 						rule.ip_cidr = #ip_cidr > 0 and ip_cidr or nil
 					end
 
-					rule.rule_set = #rule_set > 0 and rule_set or nil --适配srs
+					rule.rule_set = #rule_set > 0 and rule_set or nil --adaptsrs
 					rule.invert = e.invert == "1" and true or nil
 
 					table.insert(rules, rule)
 				end
 			end)
 
-			if use_gfw_list == "1" and chn_list == "0" then  -- GFW 模式下使用分流节点时添加兜底规则
+			if use_gfw_list == "1" and chn_list == "0" then  -- GFW Add a cover-up rule when using shunt nodes in mode
 				table.insert(rules, {
 					action = "route",
 					port_range = { "0:65535" },
@@ -1994,9 +1994,9 @@ function gen_config(var)
 			servers = {},
 			rules = {},
 			disable_cache = (dns_cache and dns_cache == "0") and true or false,
-			disable_expire = false, --禁用 DNS 缓存过期。
-			independent_cache = false, --使每个 DNS 服务器的缓存独立，以满足特殊目的。如果启用，将轻微降低性能。
-			reverse_mapping = true, --在响应 DNS 查询后存储 IP 地址的反向映射以为路由目的提供域名。
+			disable_expire = false, --Disable DNS Cache expired.
+			independent_cache = false, --make each DNS The server's cache is independent to serve specific purposes. If enabled, performance will be slightly reduced.
+			reverse_mapping = true, --in response DNS Store after query IP Reverse mapping of addresses to provide domain names for routing purposes.
 		}
 
 		local default_outTag = COMMON.default_outbound_tag
@@ -2066,7 +2066,7 @@ function gen_config(var)
 			end
 		end
 
-		if api.is_local_ip(remote_server.server) then  --dns为本地ip，不走代理
+		if api.is_local_ip(remote_server.server) then  --dnsfor localip, do not use an agent
 			remote_server.detour = "direct"
 		end
 
@@ -2154,7 +2154,7 @@ function gen_config(var)
 		dns.final = default_dns_flag
 		dns.strategy = "prefer_ipv6"
 
-		--按分流顺序DNS
+		--According to the order of diversionDNS
 		if dns_domain_rules and #dns_domain_rules > 0 then
 			for index, value in ipairs(dns_domain_rules) do
 				if value.outboundTag and (value.domain or value.domain_suffix or value.domain_keyword or value.domain_regex or value.rule_set) then
@@ -2165,7 +2165,7 @@ function gen_config(var)
 						domain_suffix = (value.domain_suffix and #value.domain_suffix > 0) and value.domain_suffix or nil,
 						domain_keyword = (value.domain_keyword and #value.domain_keyword > 0) and value.domain_keyword or nil,
 						domain_regex = (value.domain_regex and #value.domain_regex > 0) and value.domain_regex or nil,
-						rule_set = (value.rule_set and #value.rule_set > 0) and value.rule_set or nil,  --适配srs
+						rule_set = (value.rule_set and #value.rule_set > 0) and value.rule_set or nil,  --adaptsrs
 						disable_cache = false,
 						invert = value.invert,
 					}
@@ -2218,7 +2218,7 @@ function gen_config(var)
 							local remote_dns_server = api.clone(remote_server)
 							remote_dns_server.tag = value.shunt_tag
 							local is_local = (remote_server.address and api.is_local_ip(remote_server.address)) or
-									(remote_server.server and api.is_local_ip(remote_server.server))  --dns为本地ip，不走代理
+									(remote_server.server and api.is_local_ip(remote_server.server))  --dnsfor localip, do not use an agent
 							remote_dns_server.detour = is_local and "direct" or value.outboundTag
 							table.insert(dns.servers, remote_dns_server)
 							dns_rule.server = remote_dns_server.tag
@@ -2371,7 +2371,7 @@ function gen_config(var)
 	local http_clients
 	if outbounds then
 		local proxy_tag = COMMON.default_outbound_tag
-		if proxy_tag == "block" or proxy_tag == "direct" then  -- 如默认节点是特殊节点，则选一个可用节点作为出口(urltest优先)
+		if proxy_tag == "block" or proxy_tag == "direct" then  -- If the default node is a special node, select an available node as the exit(urltestPriority)
 			local first_node
 			for _, v in ipairs(outbounds) do
 				if not v["_flag_proxy_tag"] and not v.detour and v["_id"] and ((v.server and (v.server_port or v.server_ports)) or v.type == "urltest") then
@@ -2408,13 +2408,13 @@ function gen_config(var)
 			},
 			-- DNS
 			dns = dns,
-			-- 传入连接
+			-- incoming connection
 			inbounds = inbounds,
-			-- 传出连接
+			-- Outgoing connections
 			outbounds = outbounds,
-			-- 路由
+			-- routing
 			route = route,
-			-- 实验性
+			-- Experimental
 			experimental = experimental,
 			-- HTTP Client
 			http_clients = version_ge_1_14_0 and http_clients or nil,
@@ -2558,9 +2558,9 @@ function gen_proto_config(var)
 			level = "warn",
 			timestamp = true,
 		},
-		-- 传入连接
+		-- incoming connection
 		inbounds = inbounds,
-		-- 传出连接
+		-- Outgoing connections
 		outbounds = outbounds,
 	}
 	return jsonc.stringify(config, 1)

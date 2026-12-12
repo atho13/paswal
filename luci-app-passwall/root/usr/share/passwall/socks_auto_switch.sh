@@ -76,7 +76,7 @@ test_node() {
 			sleep 2s 8>&- 9>&-
 			curlx="socks5h://127.0.0.1:${_tmp_port}"
 			_proxy_status=$(test_url "${probe_url}" ${retry_num} ${connect_timeout} "-x $curlx" 1)
-			# 结束 SS 插件进程
+			# end SS Plug-in process
 			pid_file="${TMP_PATH}/${test_flag}_plugin.pid"
 			[ -s "$pid_file" ] && kill -9 "$(head -n 1 "$pid_file")" >/dev/null 2>&1
 			busybox pgrep -af "${TMP_PATH}/${test_flag}[._]" | awk '! /socks_auto_switch\.sh/{print $1}' | xargs -r kill -9 >/dev/null 2>&1
@@ -96,7 +96,7 @@ try_switch_backup() {
 	local new_node msg
 	local first_node found node
 
-	# 只有一个后备节点时，与主节点轮询
+	# When there is only one standby node, poll with the primary node
 	if [ "$backup_node_num" -eq 1 ]; then
 		b_nodes="$b_nodes $main_node"
 	fi
@@ -109,39 +109,39 @@ try_switch_backup() {
 		first_node=""
 		found=""
 		for node in $b_nodes; do
-			[ -z "$first_node" ] && first_node="$node"         # 记录第一个节点
-			[ "$found" = "1" ] && { new_node="$node"; break; } # 找到当前节点后取下一个
-			[ "$node" = "$now_node" ] && found=1               # 标记找到当前节点
+			[ -z "$first_node" ] && first_node="$node"         # Record the first node
+			[ "$found" = "1" ] && { new_node="$node"; break; } # After finding the current node, remove the next one
+			[ "$node" = "$now_node" ] && found=1               # Mark the current node found
 		done
-		# 如果没找到当前节点，或者当前节点是最后一个，就取第一个节点
+		# If the current node is not found or the current node is the last one, take the first node
 		[ -z "$new_node" ] && new_node="$first_node"
 
 		local node_role node_type node_remarks
 		if [ "$new_node" = "$main_node" ]; then
-			node_role="主节点"
+			node_role="master node"
 		else
-			node_role="后备节点"
+			node_role="backup node"
 		fi
 		node_type=$(config_n_get $new_node type)
 		node_remarks=$(config_n_get $new_node remarks)
-		echolog "Socks切换检测：端口[${socks_port}] 尝试${node_role}【${node_type}：[$node_remarks]】"
+		echolog "SocksSwitch detection:port[${socks_port}] try${node_role}【${node_type}：[$node_remarks]】"
 
 		if test_node ${new_node}; then
 			check_process
-			echolog "Socks切换检测：端口[${socks_port}]【${node_type}：[$node_remarks]】正常，切换到此节点！"
+			echolog "SocksSwitch detection:port[${socks_port}]【${node_type}：[$node_remarks]】Normal, switch to this node!"
 			if NO_REC_PROCESS=1 "$APP_FILE" socks_node_switch flag="$id" new_node="$new_node" 9>&-; then
-				echolog "Socks切换检测：端口[${socks_port}] 节点切换完毕！"
+				echolog "SocksSwitch detection:port[${socks_port}] Node switching completed!"
 				return 0
 			fi
-			echolog "Socks切换检测：端口[${socks_port}] 节点切换失败，继续尝试其他节点！"
+			echolog "SocksSwitch detection:port[${socks_port}] Node switching failed, continue to try other nodes!"
 		else
-			echolog "Socks切换检测：端口[${socks_port}]【${node_type}：[$node_remarks]】异常。"
+			echolog "SocksSwitch detection:port[${socks_port}]【${node_type}：[$node_remarks]】Exception."
 		fi
 		now_node="$new_node"
 		tried=$((tried + 1))
 	done
 
-	echolog "Socks切换检测：端口[${socks_port}] 所有节点均不可用或切换失败！"
+	echolog "SocksSwitch detection:port[${socks_port}] All nodes are unavailable or switching failed!"
 	return 1
 }
 
@@ -152,38 +152,38 @@ test_auto_switch() {
 		if [ -n "$(get_cache_var "${id}")" ]; then
 			now_node=$(get_cache_var "${id}")
 		else
-			#echolog "Socks切换检测：未知错误"
+			#echolog "SocksSwitch detection: unknown error"
 			return 1
 		fi
 	}
 
 	local status=$(test_proxy 9>&-)
 	if [ "$status" = "2" ]; then
-		echolog "Socks切换检测：无法连接到网络，请检查网络是否正常！"
+		echolog "SocksSwitching detection: Unable to connect to the network, please check whether the network is normal!"
 		return 2
 	fi
 
-	#检测主节点是否能使用
+	#Check whether the master node can be used
 	if [ "$restore_switch" = "1" ] && [ -n "$main_node" ] && [ "$now_node" != "$main_node" ]; then
 		test_node ${main_node}
 		[ $? -eq 0 ] && {
 			check_process
-			echolog "Socks切换检测：端口[${socks_port}] 主节点【$(config_n_get $main_node type)：[$(config_n_get $main_node remarks)]】正常，切换到主节点！"
+			echolog "SocksSwitch detection:port[${socks_port}] Master node【$(config_n_get $main_node type)：[$(config_n_get $main_node remarks)]】Normal, switch to the master node!"
 			if NO_REC_PROCESS=1 "$APP_FILE" socks_node_switch flag="$id" new_node="$main_node" 9>&-; then
-				echolog "Socks切换检测：端口[${socks_port}] 节点切换完毕！"
+				echolog "SocksSwitch detection:port[${socks_port}] Node switching completed!"
 				return 0
 			fi
-			echolog "Socks切换检测：端口[${socks_port}] 恢复主节点失败！"
+			echolog "SocksSwitch detection:port[${socks_port}] Failed to restore the master node!"
 			status=1
 		}
 	fi
 
 	[ "$status" = "0" ] && {
-		#echolog "Socks切换检测：${id}【$(config_n_get $now_node type)：[$(config_n_get $now_node remarks)]】正常。"
+		#echolog "SocksSwitch detection:${id}【$(config_n_get $now_node type)：[$(config_n_get $now_node remarks)]】normal."
 		return 0
 	}
 
-	echolog "Socks切换检测：端口[${socks_port}]【$(config_n_get $now_node type)：[$(config_n_get $now_node remarks)]】异常。"
+	echolog "SocksSwitch detection:port[${socks_port}]【$(config_n_get $now_node type)：[$(config_n_get $now_node remarks)]】Exception."
 	try_switch_backup "$b_nodes" "$now_node"
 	return $?
 }
@@ -203,7 +203,7 @@ start() {
 	backup_node=$(lua_api "get_socks_backup_nodes(\"${id}\")")
 	if [ -n "$backup_node" ]; then
 		backup_node_num=$(printf "%s\n" "$backup_node" | wc -w)
-		echolog "  - Socks切换检测：端口[${socks_port}] 后备节点数量：${backup_node_num}"
+		echolog "  - SocksSwitch detection:port[${socks_port}] Number of backup nodes:${backup_node_num}"
 		if [ "$backup_node_num" -eq 1 ]; then
 			[ "$main_node" = "$backup_node" ] && return
 		elif [ "$backup_node_num" -gt 1 ]; then
@@ -215,7 +215,7 @@ start() {
 			}
 		fi
 	else
-		echolog "  - Socks切换检测：端口[${socks_port}] 后备节点数量：0"
+		echolog "  - SocksSwitch detection:port[${socks_port}] Number of backup nodes:0"
 		return
 	fi
 	while [ -n "$backup_node" ]; do

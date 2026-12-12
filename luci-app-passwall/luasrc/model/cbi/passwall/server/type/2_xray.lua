@@ -233,7 +233,7 @@ o:depends({ protocol = "http" })
 o:depends({ protocol = "shadowsocks" })
 o:depends({ protocol = "trojan" })
 
--- [[ REALITY部分 ]] --
+-- [[ REALITYpart ]] --
 o = s:option(Flag, "reality", translate("REALITY"))
 o.default = 0
 o:depends({ tls = true, transport = "raw" })
@@ -284,7 +284,7 @@ end
 -- o:value("1.3")
 --o:depends({ tls = true })
 
--- [[ TLS部分 ]] --
+-- [[ TLSpart ]] --
 
 o = s:option(Flag, "tls_use_pem", translate("Use PEM"), translate("Use certificate and private key PEM content."))
 o:depends({ tls = true, reality = false })
@@ -377,7 +377,7 @@ o:depends({ protocol = "vless" })
 o:depends({ protocol = "shadowsocks" })
 o:depends({ protocol = "trojan" })
 
--- [[ WebSocket部分 ]]--
+-- [[ WebSocketpart ]]--
 
 o = s:option(Value, "ws_host", translate("WebSocket Host"))
 o:depends({ transport = "ws" })
@@ -385,7 +385,7 @@ o:depends({ transport = "ws" })
 o = s:option(Value, "ws_path", translate("WebSocket Path"))
 o:depends({ transport = "ws" })
 
--- [[ HttpUpgrade部分 ]]--
+-- [[ HttpUpgradepart ]]--
 o = s:option(Value, "httpupgrade_host", translate("HttpUpgrade Host"))
 o:depends({ transport = "httpupgrade" })
 
@@ -393,7 +393,7 @@ o = s:option(Value, "httpupgrade_path", translate("HttpUpgrade Path"))
 o.placeholder = "/"
 o:depends({ transport = "httpupgrade" })
 
--- [[ XHTTP部分 ]]--
+-- [[ XHTTPpart ]]--
 o = s:option(Value, "xhttp_host", translate("XHTTP Host"))
 o:depends({ transport = "xhttp" })
 
@@ -409,23 +409,23 @@ o = s:option(Value, "xhttp_maxconcurrentuploads", translate("maxConcurrentUpload
 o.default = "10"
 o:depends({ transport = "xhttp" })
 
--- [[ TCP部分 ]]--
+-- [[ TCPpart ]]--
 
--- TCP伪装
+-- TCPDisguise
 o = s:option(ListValue, "tcp_guise", translate("Camouflage Type"))
 o:value("none", "none")
 o:value("http", "http")
 o:depends({ transport = "raw" })
 
--- HTTP域名
+-- HTTPdomain name
 o = s:option(DynamicList, "tcp_guise_http_host", translate("HTTP Host"))
 o:depends({ tcp_guise = "http" })
 
--- HTTP路径
+-- HTTPpath
 o = s:option(DynamicList, "tcp_guise_http_path", translate("HTTP Path"))
 o:depends({ tcp_guise = "http" })
 
--- [[ mKCP部分 ]]--
+-- [[ mKCPpart ]]--
 
 o = s:option(ListValue, "mkcp_guise", translate("Camouflage Type"), translate('<br />none: default, no masquerade, data sent is packets with no characteristics.<br />srtp: disguised as an SRTP packet, it will be recognized as video call data (such as FaceTime).<br />utp: packets disguised as uTP will be recognized as bittorrent downloaded data.<br />wechat-video: packets disguised as WeChat video calls.<br />dtls: disguised as DTLS 1.2 packet.<br />wireguard: disguised as a WireGuard packet. (not really WireGuard protocol)<br />dns: Disguising traffic as DNS requests.'))
 for a, t in ipairs(header_type_list) do o:value(t) end
@@ -442,7 +442,7 @@ o:depends({ transport = "mkcp" })
 o = s:option(Value, "mkcp_seed", translate("KCP Seed"))
 o:depends({ transport = "mkcp" })
 
--- [[ gRPC部分 ]]--
+-- [[ gRPCpart ]]--
 o = s:option(Value, "grpc_serviceName", "ServiceName")
 o:depends({ transport = "grpc" })
 
@@ -484,7 +484,7 @@ o:depends({ protocol = "vless", custom = false })
 o:depends({ protocol = "shadowsocks", custom = false })
 o:depends({ protocol = "trojan", custom = false })
 
--- [[ Fallback部分 ]]--
+-- [[ Fallbackpart ]]--
 o = s:option(Flag, "fallback", translate("Fallback"))
 o:depends({ protocol = "vless", transport = "raw" })
 o:depends({ protocol = "trojan", transport = "raw" })

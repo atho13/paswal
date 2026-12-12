@@ -124,7 +124,7 @@ local sid = "@global[0]"
 
 		const global = document.getElementById("cbi-<%=appname%>-" + global_id);
 		if (global) {
-			// 分流规则节点提前加入 “编辑” 占位符，以保证节点列表左对齐
+			// Distribution rule nodes are added in advance “Edit” Placeholder to ensure the node list is left aligned
 			document.querySelectorAll('.td[data-widget="nodes_listvalue"][data-name="_node"] > div').forEach(container => {
 				if (!container.querySelector('.shunt-node-placeholder')) {
 					const placeholder = document.createElement('div');
@@ -286,7 +286,7 @@ local sid = "@global[0]"
 					.some(input => input.value.trim() !== "");
 				const text = hasDns ? <%=api.jsonc.stringify(translate("-- Please choose --"))%> : "<%:Auto%>";
 				const placeholder = list.querySelector(".add-item .cbi-dropdown > ul > li[placeholder]");
-				// 只修改空选项的提示文字，不添加 DNS 条目，也不改变正在输入的内容。
+				// Only modify the prompt text of the empty option, do not add DNS entry, nor does it change what is being entered.
 				if (placeholder && placeholder.textContent !== text) {
 					placeholder.textContent = text;
 				}
@@ -294,7 +294,7 @@ local sid = "@global[0]"
 				if (input) input.placeholder = hasDns ? "" : "<%:Auto%>";
 			};
 
-			// 同时处理 LuCI 延迟渲染，以及添加、删除 DNS 后的空列表状态。
+			// Process simultaneously LuCI Delayed rendering, as well as addition and deletion DNS The empty list status after.
 			new MutationObserver(update).observe(field, { childList: true, subtree: true });
 			update();
 		}

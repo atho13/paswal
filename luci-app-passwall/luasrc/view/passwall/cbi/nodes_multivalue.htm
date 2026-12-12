@@ -7,7 +7,7 @@
 local json = require "luci.jsonc"
 local cbid = "cbid." .. self.config .. "." .. section .. "." .. self.option
 
--- 读取 MultiValue
+-- read MultiValue
 local values = {}
 for i, key in pairs(self.keylist) do
 	values[#values + 1] = {
@@ -17,7 +17,7 @@ for i, key in pairs(self.keylist) do
 	}
 end
 
--- 获取选中值
+-- Get selected value
 local selected = {}
 local cval = self:cfgvalue(section)
 if type(cval) == "table" then
@@ -30,7 +30,7 @@ elseif type(cval) == "string" then
 	end
 end
 
--- 按原顺序分组
+-- Group in original order
 local groups = {}
 local group_order = {}
 for _, item in ipairs(values) do
@@ -69,16 +69,16 @@ end
 			<option value>placeholder</option>
 		</select>
 	</div>
-	<!-- 搜索框 -->
+	<!-- search box -->
 	<input type="text" id="<%=cbid%>.search"
 		class="mv_search_input cbi-input-text"
 		placeholder="🔍 <%:Search nodes...%>" inputmode="search" enterkeyhint="done" />
-	<!-- 主容器 -->
+	<!-- main container -->
 	<div class="mv_list_container" id="<%=cbid%>.panel">
 		<ul class="cbi-multi mv_node_list" id="<%=cbid%>.node_list">
 			<% for _, gname in ipairs(group_order) do local items = groups[gname] %>
 			<li class="group-block" data-group="<%=idSafe(gname)%>">
-				<!-- 组标题 -->
+				<!-- group title -->
 				<div class="group-title">
 					<span id="arrow-<%=self.option%>-<%=idSafe(gname)%>" class="mv-arrow-right"></span>
 					<b style="margin-left:8px;"><%=pcdata(gname)%></b>
@@ -94,7 +94,7 @@ end
 						(<%=g_selected%>/<%=#items%>)
 					</span>
 				</div>
-				<!-- 组内容 -->
+				<!-- Group content -->
 				<ul id="group-<%=self.option%>-<%=idSafe(gname)%>" class="group-items" style="display:none;"
 					data-items='<%=json.stringify(items)%>'
 					data-selected='<%=json.stringify(selected)%>'>
@@ -103,7 +103,7 @@ end
 			<% end %>
 		</ul>
 	</div>
-	<!-- 底部控制栏 -->
+	<!-- bottom control bar -->
 	<div class="mv-controls">
 		<input class="btn cbi-button cbi-button-edit" type="button" onclick="mv_selectAll('<%=cbid%>','<%=self.option%>',true)" value="<%:Select all%>">
 		<input class="btn cbi-button cbi-button-edit" type="button" onclick="mv_selectAll('<%=cbid%>','<%=self.option%>',false)" value="<%:DeSelect all%>">

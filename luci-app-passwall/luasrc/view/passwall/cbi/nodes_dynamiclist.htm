@@ -8,7 +8,7 @@
 
 local json = require "luci.jsonc"
 
--- 读取值（keylist/vallist/group）
+-- read value (keylist/vallist/group）
 local values = {}
 for i, key in pairs(self.keylist) do
 	values[#values + 1] = {
@@ -18,7 +18,7 @@ for i, key in pairs(self.keylist) do
 	}
 end
 
--- 获取当前配置值
+-- Get current configuration values
 local current_key = {}
 local cval = self:cfgvalue(section)
 if type(cval) == "table" then
@@ -33,7 +33,7 @@ elseif type(cval) == "string" then
 	end
 end
 
--- 分离无组节点（ungrouped）与有组节点（grouped），并保持原有顺序
+-- Detach ungrouped nodes (ungrouped) and grouped nodes (grouped), and maintain the original order
 local ungrouped = {}
 local groups = {}
 local group_order = {}
@@ -50,7 +50,7 @@ for _, item in ipairs(values) do
 	end
 end
 
--- 打包数据给 JS
+-- Pack data to JS
 local dropdown_data = {
 	current_key = current_key,
 	ungrouped = ungrouped,
@@ -70,24 +70,24 @@ window.dl_dropdown_data["<%=cbid%>"] = <%=json.stringify(dropdown_data)%>;
 			<option value>placeholder</option>
 		</select>
 	</div>
-	<!-- 已选节点显示区 -->
+	<!-- Selected node display area -->
 	<div id="<%=cbid%>.selected" class="dl-selected-list"></div>
-	<!-- 模拟 listvalue 控件外观 -->
+	<!-- Simulation listvalue Control appearance -->
 	<div class="cbi-input-value cbi-input-select dl-dropdown-display" id="<%=cbid%>.display" tabindex="0">
 		<span id="<%=cbid%>.label" class="dl-dropdown-label">
 			<%=translate("-- Please choose --")%>
 		</span>
 		<span class="dl-arrow-down"></span>
 	</div>
-	<!-- 下拉面板 -->
+	<!-- drop down panel -->
 	<div id="<%=cbid%>.panel" class="cbi-dynamiclist-panel dl-dropdown-panel" style="display:none;">
-		<!-- 搜索框 -->
+		<!-- search box -->
 		<div style="padding:8px;border-bottom:1px solid #f0f0f0;">
 			<input id="<%=cbid%>.search" class="cbi-input-text dl-dropdown-search" type="text" placeholder="🔍 <%:Search nodes...%>" inputmode="search" enterkeyhint="done" />
 		</div>
-		<!-- 列表容器 -->
+		<!-- list container -->
 		<div id="<%=cbid%>.list" style="padding:8px;">
-			<!-- 首次点击 display 时由 JS 填充 -->
+			<!-- first click display When JS padding -->
 		</div>
 	</div>
 </div>
@@ -117,7 +117,7 @@ window.dl_dropdown_data["<%=cbid%>"] = <%=json.stringify(dropdown_data)%>;
 		});
 	}
 
-	// 点击 display
+	// Click display
 	display.addEventListener("click", function(e){
 		e.stopPropagation();
 		dl_render_dropdown_list(cbid,panel,listContainer,labelSpan,searchInput,display);

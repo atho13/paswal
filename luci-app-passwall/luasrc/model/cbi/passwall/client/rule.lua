@@ -136,7 +136,7 @@ o.default = 2
 o:depends("update_week_mode", "8")
 o.rmempty = true
 
----- 更新选项，始终被js隐藏
+---- Update options are alwaysjshide
 local flags = {
 	"gfwlist_update", "chnroute_update", "chnroute6_update",
 	"chnlist_update", "geoip_update", "geosite_update"

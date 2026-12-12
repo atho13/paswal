@@ -10,7 +10,7 @@ local function gh_pre_release_url(self)
 	return "https://github.com/Openwrt-Passwall/openwrt-passwall-packages/releases/download/api-cache/" .. string.lower(self.name) .. "-pre-release-api.json"
 end
 
--- 排序顺序定义
+-- sort order definition
 _M.order = {
 	"geoview",
 	"chinadns-ng",

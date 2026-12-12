@@ -222,7 +222,7 @@ end
 o = s:taboption("DNS", Flag, "filter_proxy_ipv6", translate("Filter Proxy Host IPv6"))
 o.default = "0"
 
--- 分流时dns过滤模式保存逻辑
+-- During diversiondnsFilter mode save logic
 function dns_mode_save(section)
 	local f = s.fields["node"]
 	local id_val = f and f:formvalue(section) or ""

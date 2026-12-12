@@ -131,33 +131,33 @@ if load_balancing_options then -- [[ Load balancing Start ]]
 	o:value("_direct", translate("Direct Connection"))
 	o:depends({ protocol = "_balancing" })
 	o.template = m:template_path("/cbi/nodes_listvalue")
-	-- 最大 fallback 套娃层数
+	-- maximum fallback Number of layers of matryoshka dolls
 	local MAX_FALLBACK_DEPTH = 3
-	-- 检查是否会形成回环
+	-- Check whether a loop will form
 	local function will_loop(start_id, target_id, depth)
 		depth = depth or 0
-		-- 超过最大深度后停止递归
+		-- Stop recursion after exceeding maximum depth
 		if depth >= MAX_FALLBACK_DEPTH then
 			return false
 		end
 		for _, v in ipairs(fallback_list) do
 			if v.id == target_id then
 				local fb = v.fallback
-				-- 没有 fallback
+				-- No fallback
 				if not fb or fb == "" or fb == "_direct" then
 					return false
 				end
-				-- 检测到回环
+				-- Loopback detected
 				if fb == start_id then
 					return true
 				end
-				-- 继续递归检查
+				-- Continue checking recursively
 				return will_loop(start_id, fb, depth + 1)
 			end
 		end
 		return false
 	end
-	-- 获取 fallback 链深度
+	-- Get fallback Chain depth
 	local function get_fallback_depth(id, depth)
 		depth = depth or 0
 		if depth >= MAX_FALLBACK_DEPTH then
@@ -176,7 +176,7 @@ if load_balancing_options then -- [[ Load balancing Start ]]
 	end
 	for _, v in ipairs(fallback_list) do
 		local depth = get_fallback_depth(v.id)
-		-- 超过最大套娃层数后，不允许继续选择 balancer
+		-- After the maximum number of matryoshka layers is exceeded, no further selection is allowed. balancer
 		if depth < MAX_FALLBACK_DEPTH
 			and not will_loop(s.section, v.id)
 		then
@@ -193,7 +193,7 @@ if load_balancing_options then -- [[ Load balancing Start ]]
 		end
 	end
 
-	-- 探测地址
+	-- Detection address
 	o = s:option(Flag, "useCustomProbeUrl", translate("Use Custom Probe URL"), translate("By default the built-in probe URL will be used, enable this option to use a custom probe URL."))
 	o:depends({ protocol = "_balancing" })
 
@@ -209,7 +209,7 @@ if load_balancing_options then -- [[ Load balancing Start ]]
 	o.default = o.keylist[3]
 	o.description = translate("The URL used to detect the connection status.")
 
-	-- 探测间隔
+	-- Detection interval
 	o = s:option(Value, "probeInterval", translate("Probe Interval"))
 	o:depends({ protocol = "_balancing" })
 	o.default = "1m"
@@ -237,15 +237,15 @@ if load_balancing_options then -- [[ Load balancing Start ]]
 	o.default = "10"
 	o.placeholder = "10"
 	o.description = translate("The maximum acceptable speed test failure rate. For example, 1 means allowing a 1% failure rate.")
-end  -- [[ 负载均衡 End ]]
+end  -- [[ load balancing End ]]
 
-if load_iface_options then -- [[ 自定义接口 Start ]]
+if load_iface_options then -- [[ Custom interface Start ]]
 	o = s:option(Value, "iface", translate("Interface"))
 	o:depends({ protocol = "_iface" })
 	for _, d in ipairs(netdev_list) do
 		o:value(d.name, d.label)
 	end
-end -- [[ 自定义接口 End ]]
+end -- [[ Custom interface End ]]
 
 
 if load_normal_options then
@@ -523,7 +523,7 @@ o.validate = function(self, value)
 	return api.trim(value:gsub("[\r\n]", ""))
 end
 
--- [[ REALITY部分 ]] --
+-- [[ REALITYpart ]] --
 o = s:option(Value, "reality_publicKey", translate("Public Key"))
 o:depends({ tls = true, reality = true })
 
@@ -606,24 +606,24 @@ o = s:option(Value, "wireguard_keepAlive", translate("Keep Alive"))
 o.default = "0"
 o:depends({ protocol = "wireguard" })
 
--- [[ RAW部分 ]]--
+-- [[ RAWpart ]]--
 
--- TCP伪装
+-- TCPDisguise
 o = s:option(ListValue, "tcp_guise", translate("Camouflage Type"))
 o:value("none", "none")
 o:value("http", "http")
 o:depends({ transport = "raw" })
 
--- HTTP域名
+-- HTTPdomain name
 o = s:option(DynamicList, "tcp_guise_http_host", translate("HTTP Host"))
 o:depends({ tcp_guise = "http" })
 
--- HTTP路径
+-- HTTPpath
 o = s:option(DynamicList, "tcp_guise_http_path", translate("HTTP Path"))
 o.placeholder = "/"
 o:depends({ tcp_guise = "http" })
 
--- [[ mKCP部分 ]]--
+-- [[ mKCPpart ]]--
 
 o = s:option(ListValue, "mkcp_guise", translate("Camouflage Type"), translate('<br />none: default, no masquerade, data sent is packets with no characteristics.<br />srtp: disguised as an SRTP packet, it will be recognized as video call data (such as FaceTime).<br />utp: packets disguised as uTP will be recognized as bittorrent downloaded data.<br />wechat-video: packets disguised as WeChat video calls.<br />dtls: disguised as DTLS 1.2 packet.<br />wireguard: disguised as a WireGuard packet. (not really WireGuard protocol)<br />dns: Disguising traffic as DNS requests.'))
 for a, t in ipairs(header_type_list) do o:value(t) end
@@ -640,7 +640,7 @@ o:depends({ transport = "mkcp" })
 o = s:option(Value, "mkcp_seed", translate("KCP Seed"))
 o:depends({ transport = "mkcp" })
 
--- [[ WebSocket部分 ]]--
+-- [[ WebSocketpart ]]--
 o = s:option(Value, "ws_host", translate("WebSocket Host"))
 o:depends({ transport = "ws" })
 
@@ -652,7 +652,7 @@ o = s:option(Value, "ws_heartbeatPeriod", translate("HeartbeatPeriod(second)"))
 o.datatype = "integer"
 o:depends({ transport = "ws" })
 
--- [[ gRPC部分 ]]--
+-- [[ gRPCpart ]]--
 o = s:option(Value, "grpc_serviceName", "ServiceName")
 o:depends({ transport = "grpc" })
 
@@ -680,7 +680,7 @@ o = s:option(Value, "grpc_initial_windows_size", translate("Initial Windows Size
 o.default = "0"
 o:depends({ transport = "grpc" })
 
--- [[ HttpUpgrade部分 ]]--
+-- [[ HttpUpgradepart ]]--
 o = s:option(Value, "httpupgrade_host", translate("HttpUpgrade Host"))
 o:depends({ transport = "httpupgrade" })
 
@@ -688,7 +688,7 @@ o = s:option(Value, "httpupgrade_path", translate("HttpUpgrade Path"))
 o.placeholder = "/"
 o:depends({ transport = "httpupgrade" })
 
--- [[ XHTTP部分 ]]--
+-- [[ XHTTPpart ]]--
 o = s:option(ListValue, "xhttp_mode", "XHTTP " .. translate("Mode"))
 o:depends({ transport = "xhttp" })
 o.default = "auto"

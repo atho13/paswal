@@ -6,11 +6,11 @@
 %>
 
 <style>
-/* 清除主题为外层容器绘制的下拉箭头 */
+/* Clear the drop-down arrow drawn by the theme for the outer container */
 .mv-container.cbi-input-select {
 	background-image: none !important;
 }
-/* 组标题的右箭头 */
+/* Right arrow for group title */
 .mv-arrow-right {
 	width: 0;
 	height: 0;
@@ -20,7 +20,7 @@
 	display: inline-block;
 	vertical-align: middle;
 }
-/* 组标题的下箭头 */
+/* down arrow for group title */
 .mv-arrow-down-small {
 	width: 0;
 	height: 0;
@@ -257,7 +257,7 @@
 			const panelRadius = styleSelect.borderRadius;
 			const optionColor = colors.backgroundColor;
 			const titleColor = mv_getColorSchema(optionColor) === "light" ? mv_darker(optionColor, 30) : mv_lighter(optionColor, 30)
-			// 多选容器无需为下拉箭头留白，右内边距跟随当前主题的左内边距
+			// The multi-select container does not need to leave space for the drop-down arrow. The right padding follows the left padding of the current theme.
 			const selectStyleCSS = [`#${CSS.escape(cbid)} {`, mv_style2Css(styleSelect, styleNames), `padding-right: ${styleMain.paddingLeft} !important;`, "}"]
 			const optionStyleCSS = [`#${CSS.escape(cbid + ".panel")}  {`, mv_style2Css(styleOption, styleNames), `background-color: ${optionColor};`, `color: ${colors.color};`, `border-radius: ${panelRadius};`, "}"]
 			const titleStyleCSS = [`#${CSS.escape(cbid + ".panel")} .group-title  {`, `background-color: ${titleColor} !important;`, `color: ${colors.color};`, "}"]
@@ -272,22 +272,22 @@
 			.replace(/[\x00-\x1F\x7F]/g, "");
 	}
 
-	// 折叠组
+	// Collapse group
 	function mv_toggleGroup(opt, nodeList, searchInput, g) {
 		g = mv_idSafe(g);
 		const ul = document.getElementById("group-" + opt + "-" + g);
 		const arrow = document.getElementById("arrow-" + opt + "-" + g);
 		if (!ul) return;
-		// 判断是否在搜索状态
+		// Determine whether you are in search mode
 		const keyword = searchInput.value.trim().toLowerCase();
 		const isSearching = keyword.length > 0;
-		// 搜索状态下，仅切换当前组，不处理其他组
+		// In the search state, only the current group is switched and other groups are not processed.
 		if (isSearching){
 			ul.style.display = ul.style.display === "none" ? "block" : "none";
 			if (arrow) arrow.className = ul.style.display === "none" ? "mv-arrow-right" : "mv-arrow-down-small";
 			return;
 		}
-		// 非搜索模式：先折叠其他组
+		// Non-search mode: collapse other groups first
 		nodeList.querySelectorAll(".group-block").forEach(group=>{
 			const gname = group.getAttribute("data-group");
 			const gul = document.getElementById("group-" + opt + "-" + gname);
@@ -298,27 +298,27 @@
 			}
 		});
 		nodeList.parentNode.scrollTop = 0;
-		// 切换当前组
+		// Switch current group
 		ul.style.display = ul.style.display === "none" ? "block" : "none";
 		if (arrow) arrow.className = ul.style.display === "none" ? "mv-arrow-right" : "mv-arrow-down-small";
 	};
 
-	// 计数
+	// count
 	function mv_updateCount(opt, nodeList, searchInput) {
 		const keyword = searchInput.value.trim().toLowerCase();
 		const isSearching = keyword.length > 0;
-		// 当前实例下的所有 checkbox
+		// All under the current instance checkbox
 		const cbs = isSearching
 			? Array.from(nodeList.querySelectorAll("input[type=checkbox]")).filter(cb => cb.closest("li").style.display !== "none")
 			: nodeList.querySelectorAll("input[type=checkbox]");
 		let checked = 0;
 		cbs.forEach(cb => { if(cb.checked) checked++; });
-		// 更新总计
+		// Update total
 		const totalSpan = document.getElementById("count-" + opt);
 		if (totalSpan) {
 			totalSpan.innerHTML = "<%:Selected:%> <span style='color:red;'>" + checked + "/" + cbs.length + "</span>";
 		}
-		// 更新每个组计数
+		// Update each group count
 		nodeList.querySelectorAll(".group-block").forEach(group => {
 			const gname = group.getAttribute("data-group");
 			const groupCbs = group.querySelectorAll("li[data-node-name] input[type=checkbox]");
@@ -326,7 +326,7 @@
 			let totalCount = 0;
 			groupCbs.forEach(cb => {
 				const li = cb.closest("li");
-				// 搜索时只统计可见节点
+				// Only count visible nodes when searching
 				if (!isSearching || li.style.display !== "none") {
 					totalCount++;
 					if (cb.checked) groupChecked++;
@@ -337,7 +337,7 @@
 		});
 	}
 
-	// 搜索
+	// Search
 	function mv_filterGroups(searchInput, opt, nodeList) {
 		const keyword = searchInput.value.trim().toLowerCase();
 		nodeList.querySelectorAll(".group-block").forEach(group => {
@@ -352,7 +352,7 @@
 					li.style.display = "none";
 				}
 			});
-			// 搜索时自动展开组
+			// Automatically expand groups when searching
 			const gname = group.getAttribute("data-group");
 			const ul = document.getElementById("group-" + opt + "-" + gname);
 			const arrow = document.getElementById("arrow-" + opt + "-" + gname);
@@ -368,13 +368,13 @@
 			}
 		});
 		mv_updateCount(opt, nodeList, searchInput);
-		// 清空搜索后恢复全部折叠
+		// Restore all folds after clearing search
 		if (!keyword) {
 			mv_collapseAllGroups(opt, nodeList);
 		}
 	}
 
-	// 折叠所有组
+	// Collapse all groups
 	function mv_collapseAllGroups(opt, nodeList) {
 		nodeList.querySelectorAll(".group-block").forEach(group => {
 			const gname = group.getAttribute("data-group");
@@ -390,16 +390,16 @@
 		if (window.mv_nodeitem_rendered[cbid]) return;
 		const root = document.getElementById(cbid);
 		if (!root) return;
-		// 遍历所有组
+		// Iterate through all groups
 		root.querySelectorAll(".group-items").forEach(function(ul) {
-			// 组名
+			// Group name
 			const gname = ul.id.replace("group-" + opt + "-", "");
-			// 解析 Lua 注入的数据
+			// parse Lua Injected data
 			const items    = JSON.parse(ul.dataset.items || "[]");
 			const selected = JSON.parse(ul.dataset.selected || "{}");
-			// 清空
+			// Clear
 			ul.innerHTML = "";
-			// 列表渲染
+			// List rendering
 			items.forEach(function(item) {
 				// li
 				let li = document.createElement("li");
@@ -423,7 +423,7 @@
 				label.className = "mv-node-label";
 				label.htmlFor = checkboxId;
 				label.textContent = item.label;
-				// 组装
+				// Assemble
 				row.appendChild(checkbox);
 				row.appendChild(label);
 				li.appendChild(row);
@@ -441,13 +441,13 @@
 			e.preventDefault();
 			searchInput.blur();
 		});
-		// checkbox 改变时更新计数
+		// checkbox Update count when changed
 		nodeList.addEventListener("change", () => {
 			mv_updateCount(opt, nodeList, searchInput);
 		});
 	}
 
-	// 全选 / 全不选
+	// Select all / Select none
 	function mv_selectAll(cbid, opt, flag) {
 		if (!window.mv_nodeitem_rendered[cbid]) return;
 		const nodeList = document.getElementById(cbid + ".node_list");

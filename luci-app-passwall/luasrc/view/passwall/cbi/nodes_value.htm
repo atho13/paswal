@@ -8,7 +8,7 @@
 local json = require "luci.jsonc"
 local api = self.map.api
 
--- 读取值（keylist/vallist/group）
+-- read value (keylist/vallist/group）
 local values = {{key = "", label = translate("-- Please choose --")}}
 for i, key in pairs(self.keylist) do
 	if key and key ~= "" then
@@ -20,20 +20,20 @@ for i, key in pairs(self.keylist) do
 	end
 end
 
--- 获取当前配置值（单值）
+-- Get the current configuration value (single value)
 local current_key = nil
 local cval = self:cfgvalue(section)
 if type(cval) == "table" then
-	-- 若意外为table，取第一个
+	-- If by accidenttable, take the first
 	for k,_ in pairs(cval) do
 		current_key = k
 		break
 	end
 elseif type(cval) == "string" then
-	current_key = (cval:match("%S+")) -- 取第一个 token
+	current_key = (cval:match("%S+")) -- take the first one token
 end
 
--- 分离无组节点（ungrouped）与有组节点（grouped），并保持原有顺序
+-- Detach ungrouped nodes (ungrouped) and grouped nodes (grouped), and maintain the original order
 local ungrouped = {}
 local groups = {}
 local group_order = {}
@@ -57,7 +57,7 @@ if not current_key_added and current_key and current_key ~= "" then
 	table.insert(ungrouped, {key = current_key, label = current_key})
 end
 
--- 仅共享候选分组，各控件的自定义地址仍保留在自己的 ungrouped 中
+-- Only candidate groups are shared, and the custom addresses of each control remain in their own ungrouped in
 local group_cache = self.map._v_group_cache
 if not group_cache then
 	group_cache = {}
@@ -66,7 +66,7 @@ end
 local group_refs = {}
 local new_groups = {}
 for i, g in ipairs(group_order) do
-	-- 组名、节点 key/label 及顺序完全相同才复用，不与 ListValue 缓存混用
+	-- Group name, node key/label and the sequence must be exactly the same before reuse, not with ListValue cache mixing
 	local signature = {g}
 	for _, item in ipairs(groups[g]) do
 		signature[#signature + 1] = {item.key, item.label}
@@ -81,12 +81,12 @@ for i, g in ipairs(group_order) do
 	group_refs[i] = ref
 end
 
--- 如果没有配置值，默认取第一个（优先无组第一项，否则第一组第一项）
+-- If there is no configuration value, the first one is taken by default (the first item in no group is preferred, otherwise the first item in the first group)
 if not current_key then
 	if #ungrouped > 0 then
 		current_key = ungrouped[1].key
 	else
-		-- 找到 group_order 第一个有节点的项
+		-- found group_order The first item with a node
 		for _, g in ipairs(group_order) do
 			if groups[g] and #groups[g] > 0 then
 				current_key = groups[g][1].key
@@ -96,7 +96,7 @@ if not current_key then
 	end
 end
 
--- 获取当前 label（用于主控件显示）
+-- Get current label(for main control display)
 local function find_label_by_key(k)
 	if not k then return "" end
 	for _, v in ipairs(values) do
@@ -106,7 +106,7 @@ local function find_label_by_key(k)
 end
 local current_label = find_label_by_key(current_key) or ""
 
--- 控件只携带分组引用，重复的候选数据在页面中仅输出一次
+-- The control only carries group references, and repeated candidate data is only output once on the page.
 local dropdown_data = {
 	appname = api.appname,
 	current_key = current_key,
@@ -136,26 +136,26 @@ local dropdown_data = {
 			<option value>placeholder</option>
 		</select>
 	</div>
-	<!-- 隐藏 input（保存实际配置值） -->
+	<!-- hide input(save actual configuration values) -->
 	<input type="text" id="<%=cbid%>" name="<%=cbid%>" value="<%=current_key%>" data-update="change" style="display:none !important;" />
-	<!-- 模拟 ListValue 控件外观 -->
+	<!-- Simulation ListValue Control appearance -->
 	<div class="cbi-input-value cbi-input-select v-dropdown-display" id="<%=cbid%>.display" tabindex="0">
 		<span id="<%=cbid%>.label" class="v-dropdown-label" title="<%=pcdata(current_label)%>">
 			<%=pcdata(translate("-- Please choose --"))%>
 		</span>
 		<span class="v-arrow-down"></span>
 	</div>
-	<!-- 下拉面板 -->
+	<!-- drop down panel -->
 	<div id="<%=cbid%>.panel" class="cbi-listvalue-panel v-dropdown-panel" style="display:none;">
-		<!-- 搜索框 -->
+		<!-- search box -->
 		<div style="padding:8px;border-bottom:1px solid #f0f0f0;">
 			<input id="<%=cbid%>.search" class="cbi-input-text v-dropdown-search" type="text" placeholder="🔍 <%:Search nodes...%>" inputmode="search" enterkeyhint="done" />
 		</div>
-		<!-- 列表容器 -->
+		<!-- list container -->
 		<div id="<%=cbid%>.list" style="padding:8px;padding-bottom:0;">
-			<!-- 首次点击 display 时由 JS 填充 -->
+			<!-- first click display When JS padding -->
 		</div>
-		<!-- 自定义 -->
+		<!-- Customize -->
 		<div style="padding:8px;padding-top:0;margin-top:0;">
 			<input id="<%=cbid%>.custom" class="cbi-input-text v-dropdown-custom" type="text" placeholder="<%=translate("-- custom --")%>" inputmode="text" enterkeyhint="done" />
 		</div>
@@ -174,7 +174,7 @@ local dropdown_data = {
 	const listContainer = document.getElementById(cbid + ".list");
 	const customInput = document.getElementById(cbid + ".custom");
 
-	// 点击 display
+	// Click display
 	display.addEventListener("click", function(e){
 		e.stopPropagation();
 		v_render_dropdown_list(cbid,panel,listContainer,hiddenInput,labelSpan,searchInput,display,customInput);

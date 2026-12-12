@@ -125,7 +125,7 @@ if has_tproxy then
 	o:value("tproxy", "TPROXY")
 	o:depends("ipv6_tproxy", false)
 	o.remove = function(self, section)
-		-- 禁止在隐藏时删除
+		-- Disable deletion while hidden
 	end
 
 	o = s:option(ListValue, "_tcp_proxy_way", translate("TCP Proxy Way"))

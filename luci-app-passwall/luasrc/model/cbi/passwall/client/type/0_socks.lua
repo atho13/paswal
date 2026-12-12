@@ -18,7 +18,7 @@ s.type_name = type_name
 s.option_prefix = "socks_"
 api.set_type_cbi(s)
 
-o = s:option(ListValue, "del_protocol", "　") --始终隐藏，用于删除 protocol
+o = s:option(ListValue, "del_protocol", "　") --Always hidden for deletion protocol
 o:depends({ __hide = "1" })
 o.rewrite_option = "protocol"
 
