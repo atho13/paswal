@@ -1,19 +1,33 @@
 import os
 import re
 import time
-from deep_translator import GoogleTranslator
+import requests
 
 target_folder = "luci-app-passwall"
 valid_extensions = (".json", ".lua", ".sh", ".htm", ".js")
 chinese_pattern = re.compile(r'[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+')
 
-translator = GoogleTranslator(source='zh-CN', target='en')
-SEPARATOR = " ||| "
-
 def sanitize_translation(text):
     return text.replace('"', "'").strip()
 
-def fast_bulk_translate(unique_strings, max_chars=1800):
+def google_translate_post(text):
+    url = "https://googleapis.com"
+    params = {
+        "client": "gtx",
+        "sl": "zh-CN",
+        "tl": "en",
+        "dt": "t",
+    }
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    }
+    # Kirim teks via HTTP POST agar tidak kena limit panjang URL
+    response = requests.post(url, params=params, data={"q": text}, headers=headers, timeout=15)
+    response.raise_for_status()
+    data = response.json()
+    return "".join(part[0] for part in data[0] if part[0])
+
+def fast_bulk_translate(unique_strings, max_chars=450):
     translation_map = {}
     
     chunks = []
@@ -22,51 +36,52 @@ def fast_bulk_translate(unique_strings, max_chars=1800):
     
     for s in unique_strings:
         clean_s = s.replace('\n', ' ').replace('\r', '').strip()
-        if current_len + len(clean_s) + len(SEPARATOR) > max_chars and current_chunk:
+        if current_len + len(clean_s) + 1 > max_chars and current_chunk:
             chunks.append(current_chunk)
             current_chunk = [clean_s]
             current_len = len(clean_s)
         else:
             current_chunk.append(clean_s)
-            current_len += len(clean_s) + len(SEPARATOR)
+            current_len += len(clean_s) + 1
     if current_chunk:
         chunks.append(current_chunk)
 
-    print(f"Mengirim {len(unique_strings)} frasa dalam {len(chunks)} paket...")
+    print(f"Mengirim {len(unique_strings)} frasa dalam {len(chunks)} paket (HTTP POST)...")
 
     for idx, group in enumerate(chunks, 1):
-        combined_text = SEPARATOR.join(group)
-        print(f"Paket {idx}/{len(chunks)} ({len(group)} frasa)...")
+        combined_text = "\n".join(group)
         
-        for attempt in range(3):
+        for attempt in range(4):
             try:
-                translated_block = translator.translate(combined_text)
-                # Pecah berdasarkan pemisah '|||' (toleran terhadap spasi di sekitarnya)
-                translated_parts = [p.strip() for p in translated_block.split("|||")]
+                translated_block = google_translate_post(combined_text)
+                translated_lines = [line.strip() for line in translated_block.split("\n")]
                 
-                if len(translated_parts) == len(group):
-                    for orig, trans in zip(group, translated_parts):
+                if len(translated_lines) == len(group):
+                    for orig, trans in zip(group, translated_lines):
                         translation_map[orig] = sanitize_translation(trans)
-                    print(f"  -> Paket {idx} BERHASIL ({len(group)} frasa diterjemahkan).")
+                    print(f"Paket {idx}/{len(chunks)} BERHASIL ({len(group)} frasa).")
                 else:
-                    print(f"  -> Peringatan Paket {idx}: jumlah pemisah bergeser ({len(translated_parts)} vs {len(group)}), mencoba terjemahan baris demi baris untuk paket ini...")
-                    # Coba pecah pakai baris baru jika ||| bergeser
-                    sub_block = translator.translate("\n".join(group))
-                    sub_lines = sub_block.split("\n")
-                    for orig, trans in zip(group, sub_lines):
-                        translation_map[orig] = sanitize_translation(trans)
-                time.sleep(1.2)
+                    # Jika jumlah baris sedikit bergeser, tetap terjemahkan satu per satu untuk paket kecil ini
+                    print(f"Paket {idx}/{len(chunks)} baris bergeser ({len(translated_lines)} vs {len(group)}), memproses satuan...")
+                    for orig in group:
+                        try:
+                            res = google_translate_post(orig)
+                            translation_map[orig] = sanitize_translation(res)
+                            time.sleep(0.2)
+                        except Exception:
+                            translation_map[orig] = orig
+                time.sleep(0.8)
                 break
             except Exception as e:
-                print(f"  -> Paket {idx} error (percobaan {attempt + 1}): {e}")
-                time.sleep(3)
+                wait = (attempt + 1) * 4
+                print(f"Paket {idx}/{len(chunks)} error ({e}), tunggu {wait} detik...")
+                time.sleep(wait)
 
     return translation_map
 
 if __name__ == "__main__":
     if not os.path.exists(target_folder):
         print(f"ERROR: Folder '{target_folder}' tidak ditemukan!")
-        print("Isi direktori saat ini:", os.listdir("."))
         exit(1)
 
     files_data = {}
