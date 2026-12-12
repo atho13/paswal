@@ -11,8 +11,9 @@ def sanitize_translation(text):
     return text.replace('"', "'").strip()
 
 def google_translate_post(text):
-    # Pastikan URL lengkap mencakup subdomain translate. dan path /translate_a/single
-    url = "https://googleapis.com"
+    host = "https://googleapis.com"
+    path = "/translate_a/single"
+    url = f"https://{host}{path}"
     params = {
         "client": "gtx",
         "sl": "zh-CN",
