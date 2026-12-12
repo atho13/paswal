@@ -1,0 +1,61 @@
+name: Sync Upstream & Translate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-and-translate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Backup custom scripts & workflows
+        run: |
+          mkdir -p /tmp/backup
+          cp -r .github /tmp/backup/
+          cp translate_files.py /tmp/backup/
+
+      - name: Sync with Upstream Passwall
+        run: |
+          git config --global user.name "GitHub Actions"
+          git config --global user.email "actions@github.com"
+          git remote add upstream https://github.com/Openwrt-Passwall/openwrt-passwall
+          git fetch upstream main
+          git reset --hard upstream/main
+
+      - name: Restore custom scripts & workflows
+        run: |
+          rm -rf .github
+          cp -r /tmp/backup/.github ./
+          cp /tmp/backup/translate_files.py ./
+
+      - name: Setup Python & Install requests
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests
+
+      - name: Translate Chinese to English
+        run: |
+          python translate_files.py
+
+      - name: Commit and Force Push
+        run: |
+          git add .
+          if ! git diff --staged --quiet; then
+            git commit -m "Sync upstream Passwall & translate to English"
+          fi
+          git push origin main --force
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
