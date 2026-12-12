@@ -11,6 +11,7 @@ def sanitize_translation(text):
     return text.replace('"', "'").strip()
 
 def google_translate_post(text):
+    # Pastikan URL lengkap mencakup subdomain translate. dan path /translate_a/single
     url = "https://googleapis.com"
     params = {
         "client": "gtx",
@@ -21,7 +22,6 @@ def google_translate_post(text):
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
     }
-    # Kirim teks via HTTP POST agar tidak kena limit panjang URL
     response = requests.post(url, params=params, data={"q": text}, headers=headers, timeout=15)
     response.raise_for_status()
     data = response.json()
@@ -61,7 +61,6 @@ def fast_bulk_translate(unique_strings, max_chars=450):
                         translation_map[orig] = sanitize_translation(trans)
                     print(f"Paket {idx}/{len(chunks)} BERHASIL ({len(group)} frasa).")
                 else:
-                    # Jika jumlah baris sedikit bergeser, tetap terjemahkan satu per satu untuk paket kecil ini
                     print(f"Paket {idx}/{len(chunks)} baris bergeser ({len(translated_lines)} vs {len(group)}), memproses satuan...")
                     for orig in group:
                         try:
