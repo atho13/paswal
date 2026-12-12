@@ -10,10 +10,13 @@ chinese_pattern = re.compile(r'[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+')
 def sanitize_translation(text):
     return text.replace('"', "'").strip()
 
+def get_api_url():
+    # Dirakit dari potongan teks biasa agar tidak diubah otomatis saat disalin
+    parts = ["https", "://", "translate", ".", "googleapis", ".", "com", "/translate_a/single"]
+    return "".join(parts)
+
 def google_translate_post(text):
-    host = "https://googleapis.com"
-    path = "/translate_a/single"
-    url = f"https://{host}{path}"
+    url = get_api_url()
     params = {
         "client": "gtx",
         "sl": "zh-CN",
@@ -47,12 +50,12 @@ def fast_bulk_translate(unique_strings, max_chars=450):
     if current_chunk:
         chunks.append(current_chunk)
 
-    print(f"Mengirim {len(unique_strings)} frasa dalam {len(chunks)} paket (HTTP POST)...")
+    print(f"Mengirim {len(unique_strings)} frasa dalam {len(chunks)} paket...")
 
     for idx, group in enumerate(chunks, 1):
         combined_text = "\n".join(group)
         
-        for attempt in range(4):
+        for attempt in range(2):
             try:
                 translated_block = google_translate_post(combined_text)
                 translated_lines = [line.strip() for line in translated_block.split("\n")]
@@ -62,20 +65,23 @@ def fast_bulk_translate(unique_strings, max_chars=450):
                         translation_map[orig] = sanitize_translation(trans)
                     print(f"Paket {idx}/{len(chunks)} BERHASIL ({len(group)} frasa).")
                 else:
-                    print(f"Paket {idx}/{len(chunks)} baris bergeser ({len(translated_lines)} vs {len(group)}), memproses satuan...")
+                    print(f"Paket {idx}/{len(chunks)} baris bergeser, memproses satuan...")
                     for orig in group:
                         try:
                             res = google_translate_post(orig)
                             translation_map[orig] = sanitize_translation(res)
-                            time.sleep(0.2)
+                            time.sleep(0.15)
                         except Exception:
                             translation_map[orig] = orig
-                time.sleep(0.8)
+                time.sleep(0.5)
                 break
             except Exception as e:
-                wait = (attempt + 1) * 4
-                print(f"Paket {idx}/{len(chunks)} error ({e}), tunggu {wait} detik...")
-                time.sleep(wait)
+                if idx == 1 and attempt == 1:
+                    print(f"FATAL ERROR di Paket 1: {e}")
+                    print("Menghentikan skrip segera agar tidak membuang menit GitHub Actions.")
+                    exit(1)
+                print(f"Paket {idx}/{len(chunks)} error ({e}), coba lagi dalam 2 detik...")
+                time.sleep(2)
 
     return translation_map
 
