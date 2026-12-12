@@ -10,8 +10,10 @@ jobs:
   delete-runs:
     runs-on: ubuntu-latest
     steps:
-      - name: Delete all runs for Close stale issues and PRs
+      - name: Delete orphaned runs for Close stale issues and PRs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh run list -R ${{ github.repository }} -w "Close stale issues and PRs" -L 500 --json databaseId -q '.[].databaseId' | xargs -I {} gh api -X DELETE repos/${{ github.repository }}/actions/runs/{}
+          gh api --paginate "repos/${{ github.repository }}/actions/runs?per_page=100" \
+            --jq '.workflow_runs[] | select(.name == "Close stale issues and PRs") | .id' \
+            | xargs -r -I {} gh api -X DELETE "repos/${{ github.repository }}/actions/runs/{}"
